@@ -2312,3 +2312,17 @@ body { font-weight: 400; }
 .lite .t-felt.my-turn::after { animation: none; opacity: 1; }
 .lite .t-felt { transition: none; }
 .lite .t-hand.my .card.ok { translate: 0 -6px; }
+
+/* Avisos: ¡Última!, ¡Cáchalo! y desafío */
+.t-hint { min-height: 18px; text-align: center; }
+.t-hint .hint { display: inline-block; padding: 4px 10px; font-size: 13px; color: var(--cream); background: rgba(20, 14, 32, 0.55); box-shadow: 0 0 0 2px rgba(20, 14, 32, 0.55); }
+.t-hint .hint b { color: var(--yellow); }
+.t-hint .hint.red { background: #c8513f; color: var(--cream); font-weight: 700; box-shadow: 0 0 0 2px var(--ink); animation: hint-flash 0.7s ease-in-out infinite; }
+@keyframes hint-flash { 50% { background: #8e2f2a; } }
+.t-actions { flex-wrap: wrap; }
+.t-actions .catch-big { height: 48px; font-size: 18px; animation: catch-pulse 0.6s ease-in-out infinite; }
+.t-actions .catch-big small { font-size: 12px; opacity: 0.9; margin-left: 6px; }
+@keyframes catch-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+.t-actions .last-btn.alert { background: var(--red); color: var(--cream); animation: catch-pulse 0.5s ease-in-out infinite; }
+.otag.red { background: #c8513f !important; }
+.lite .t-actions .catch-big, .lite .t-actions .last-btn.alert, .lite .t-hint .hint.red { animation: none; }

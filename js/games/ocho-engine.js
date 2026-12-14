@@ -19,15 +19,16 @@ export function defaultSettings() {
   return {
     stacking: true, // acumular +2 y +4
     callLast: true, // hay que gritar ¡Última! al quedar con una carta
-    drawUntil: true, // robar hasta poder tirar
-    target: 500, // 0 = una sola mano
+    drawUntil: false, // como el juego original: se roba una sola carta
+    target: 0, // una sola mano: gana el primero que se queda sin cartas
   };
 }
 
 export function sanitizeSettings(input, current) {
   const s = { ...current };
-  for (const k of ['stacking', 'callLast', 'drawUntil']) if (typeof input[k] === 'boolean') s[k] = input[k];
-  if ([0, 200, 300, 500].includes(input.target)) s.target = input.target;
+  for (const k of ['stacking', 'callLast']) if (typeof input[k] === 'boolean') s[k] = input[k];
+  s.drawUntil = false; // ya no es opción: siempre de una en una
+  s.target = 0; // ya no hay puntos
   return s;
 }
 
@@ -69,7 +70,7 @@ export function canPlay(card, st, hand) {
     return card.v === 'F';
   }
   if (card.v === 'W') return true;
-  if (card.v === 'F') return !hand.some((h) => h.c === st.color); // +4 sólo si no tienes el color
+  if (card.v === 'F') return true; // como el original: se puede tirar siempre, pero te pueden desafiar
   return card.c === st.color || card.v === st.top.v;
 }
 
@@ -178,6 +179,7 @@ export class Ocho {
 
   newHand() {
     this.clearTimer();
+    this.f4 = null;
     this.hand += 1;
     // Mesa de 4: juegan los primeros 4 conectados (por orden de llegada); los demás miran.
     this.roster = this.room.connectedIds().slice(0, MAX_SEATS);
@@ -229,6 +231,7 @@ export class Ocho {
     if (action === 'play') return this.play(pid, payload?.id, payload?.color);
     if (action === 'draw') return this.draw(pid);
     if (action === 'pass') return this.pass(pid);
+    if (action === 'challenge') return this.challenge(pid);
   }
 
   play(pid, id, chosen) {
@@ -239,6 +242,11 @@ export class Ocho {
 
     // Si alguien quedó expuesto sin gritar, ya no se le puede cachar.
     if (this.exposed && this.exposed !== pid) this.exposed = null;
+
+    // +4: se guarda si tenía del color que se pedía (para el desafío).
+    const guilty = card.v === 'F' && hand.some((h) => h !== card && h.c === this.color);
+    const stacked = this.pending > 0;
+    this.f4 = null;
 
     hand.splice(hand.indexOf(card), 1);
     this.discard.push(card);
@@ -267,6 +275,11 @@ export class Ocho {
     if (card.v === 'D' || card.v === 'F') {
       this.pending += card.v === 'D' ? 2 : 4;
       this.pendingType = card.v;
+      // Un +4 suelto se puede desafiar: el siguiente decide si roba o desafía.
+      if (card.v === 'F' && !stacked) {
+        this.f4 = { by: pid, guilty };
+        return this.advance(1);
+      }
       if (!this.settings.stacking) {
         // Sin acumular: el siguiente roba y pierde el turno de inmediato.
         const victim = this.roster[this.nextIndex()];
@@ -283,6 +296,7 @@ export class Ocho {
 
   draw(pid) {
     if (this.exposed && this.exposed !== pid) this.exposed = null;
+    this.f4 = null;
     if (this.pending > 0) {
       const n = this.pending;
       this.give(pid, n);
@@ -310,6 +324,27 @@ export class Ocho {
       this.drawnId = last.i; // puede tirarla o pasar
       this.watchTurn();
     } else {
+      this.advance(1);
+    }
+  }
+
+  // Desafiar un +4: si quien lo tiró tenía del color, roba 4 él y tú sigues jugando;
+  // si no tenía, robas 6 y pierdes el turno.
+  challenge(pid) {
+    const f = this.f4;
+    if (!f || this.pendingType !== 'F' || this.pending !== 4) return;
+    if (this.exposed && this.exposed !== pid) this.exposed = null;
+    this.f4 = null;
+    this.pending = 0;
+    this.pendingType = null;
+    if (f.guilty) {
+      this.give(f.by, 4);
+      this.declared = this.declared.filter((x) => x !== f.by);
+      this.event = { t: 'challenge', by: pid, target: f.by, won: true };
+      this.watchTurn();
+    } else {
+      this.give(pid, 6);
+      this.event = { t: 'challenge', by: pid, target: f.by, won: false };
       this.advance(1);
     }
   }
@@ -390,14 +425,17 @@ export class Ocho {
   // ---------- guardado ----------
 
   serialize() {
-    const { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer } = this;
-    return { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer };
+    const { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer, f4 } = this;
+    return { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer, f4: f4 || null };
   }
 
   hydrate(data) {
     if (!data) return this;
     Object.assign(this, data);
     this.settings = { ...defaultSettings(), ...(data.settings || {}) };
+    this.settings.drawUntil = false;
+    this.settings.target = 0;
+    this.f4 = data.f4 || null;
     for (const k of ['roster', 'deck', 'discard', 'declared', 'ready']) this[k] = this[k] || [];
     for (const k of ['hands', 'totals']) this[k] = this[k] || {};
     for (const id of this.roster) this.hands[id] = this.hands[id] || [];
@@ -423,6 +461,7 @@ export class Ocho {
       declared: this.declared,
       exposed: this.exposed,
       event: this.event,
+      canChallenge: !!this.f4, // sólo si se puede desafiar (no dice si fue legal)
       deckCount: this.deck.length,
       totals: this.totals,
       result: this.result,

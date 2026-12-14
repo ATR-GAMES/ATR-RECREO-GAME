@@ -120,6 +120,10 @@ function describe(ev, s) {
       return `${nm(ev.by)} ${ev.by === s.me ? 'gritaste' : 'gritó'} ¡Última!`;
     case 'caught':
       return `${nm(ev.by)} ${ev.by === s.me ? 'cachaste' : 'cachó'} a ${nm(ev.target)} sin gritar: +2 cartas.`;
+    case 'challenge':
+      return ev.won
+        ? `${nm(ev.by)} ${ev.by === s.me ? 'desafiaste' : 'desafió'} el +4 y ${ev.by === s.me ? 'ganaste' : 'ganó'}: ${nm(ev.target)} ${ev.target === s.me ? 'robas' : 'roba'} 4.`
+        : `${nm(ev.by)} ${ev.by === s.me ? 'desafiaste' : 'desafió'} el +4 y ${ev.by === s.me ? 'perdiste' : 'perdió'}: ${ev.by === s.me ? 'robas' : 'roba'} 6.`;
     default:
       return '';
   }
@@ -158,14 +162,9 @@ views.setup = {
             <summary><span>Ajustes</span><span class="fold-sum" data-summary></span></summary>
             <div class="fold-body settings">
               <section class="set-group">
-                <h4>Partida</h4>
-                <div class="set-row"><span>Se gana al llegar a</span><div class="seg joined" data-seg="target"></div></div>
-              </section>
-              <section class="set-group">
                 <h4>Reglas</h4>
                 <div class="set-row"><span>Acumular +2 y +4</span><div class="seg joined" data-seg="stacking"></div></div>
                 <div class="set-row"><span>Gritar ¡Última! con una carta</span><div class="seg joined" data-seg="callLast"></div></div>
-                <div class="set-row"><span>Robar hasta poder tirar</span><div class="seg joined" data-seg="drawUntil"></div></div>
               </section>
             </div>
           </details>
@@ -175,9 +174,11 @@ views.setup = {
             <ol class="small fold-body rules">
               <li>Cada quien recibe 7 cartas. Tira una del <b>mismo color o número</b> que la de arriba.</li>
               <li><b>Salta</b> brinca al siguiente, <b>Reversa</b> cambia el sentido y <b>+2</b> hace robar 2.</li>
-              <li>El <b>comodín</b> va sobre cualquier carta y eliges el color. El <b>+4</b> también, pero sólo si no tienes el color que se pide.</li>
-              <li>Si no puedes tirar, robas. Con una carta, presiona <b>¡Última!</b> o te pueden cachar (+2).</li>
-              <li>Quien se queda sin cartas gana la mano y se lleva los puntos de las cartas de los demás.</li>
+              <li>El <b>comodín</b> va sobre cualquier carta y eliges el color. El <b>+4</b> también, aunque sólo se vale si no tienes del color que se pide.</li>
+              <li>Si te tiran un <b>+4</b> puedes <b>desafiar</b>: si quien lo tiró tenía del color, roba 4 él; si no, robas 6.</li>
+              <li>Si no puedes tirar, robas <b>una</b> carta. Si sirve, la puedes tirar; si no, pasa el turno.</li>
+              <li>Cuando te quede una carta presiona <b>¡Última!</b>. Si se te olvida y alguien te cacha, robas 2.</li>
+              <li>El primero que se queda sin cartas <b>gana</b>.</li>
             </ol>
           </details>
         </div>
@@ -208,15 +209,14 @@ views.setup = {
     updateInvite(el, api);
     patch(el.querySelector('[data-pcount]'), onlineLabel(s));
     patch(el.querySelector('[data-pgrid]'), playerCards(s));
-    patch(el.querySelector('[data-summary]'), `${st.target ? `a ${st.target} puntos` : 'una mano'}${st.stacking ? ' · se acumula' : ''}`);
+    patch(el.querySelector('[data-summary]'), `gana el primero sin cartas${st.stacking ? ' · se acumula' : ''}`);
 
     const seg = (name, opts) =>
       patch(
         el.querySelector(`[data-seg="${name}"]`),
         opts.map(([v, label]) => `<button data-val="${v}" aria-pressed="${st[name] === v}" ${host ? '' : 'disabled'}>${label}</button>`).join(''),
       );
-    seg('target', [[0, 'Una mano'], [200, '200'], [300, '300'], [500, '500']]);
-    for (const k of ['stacking', 'callLast', 'drawUntil']) seg(k, [[true, 'Sí'], [false, 'No']]);
+    for (const k of ['stacking', 'callLast']) seg(k, [[true, 'Sí'], [false, 'No']]);
 
     const online = s.players.filter((p) => p.online).length;
     patch(
@@ -268,6 +268,7 @@ views.play = {
               <div class="event" data-event></div>
             </div>
             <div class="t-actions" data-mybtns></div>
+            <div class="t-hint" data-hint></div>
           </div>
           <div class="t-bottom">
             <div class="t-me" data-mebar></div>
@@ -316,6 +317,10 @@ views.play = {
         if (g.drawnId != null) return toast('Ya robaste: tira esa carta o pasa');
         sfx.click();
         return api.game('draw');
+      }
+      if (e.target.closest('[data-challenge]')) {
+        sfx.vote();
+        return api.game('challenge');
       }
       if (e.target.closest('[data-pass]')) {
         sfx.click();
@@ -399,10 +404,10 @@ views.play = {
     const spread = Math.min(10, 70 / Math.max(shown, 1));
     [...fan.children].forEach((b, j) => b.style.setProperty('--r', `${(j - (shown - 1) / 2) * spread}deg`));
     const last = n === 1 && g.declared.includes(id);
-    const canCatch = g.exposed === id && g.inRoster && g.phase === 'playing';
+    const forgot = g.exposed === id && g.phase === 'playing';
     patch(
       node.querySelector('.t-extra'),
-      `${last ? '<span class="otag">¡Última!</span>' : ''}${canCatch ? `<button class="btn red small" data-catch="${id}">¡Cáchalo!</button>` : ''}`,
+      `${last ? '<span class="otag">¡Última!</span>' : ''}${forgot ? '<span class="otag red">¡No dijo Última!</span>' : ''}`,
     );
   },
 
@@ -600,6 +605,17 @@ views.play = {
       this.callout(el, who, 'turn');
       if (ev.by === me) sfx.fanfare();
       else sfx.land();
+    } else if (ev.t === 'challenge') {
+      const deck = el.querySelector('[data-draw].deck-btn')?.getBoundingClientRect();
+      if (ev.won) {
+        this.callout(el, '¡Desafío ganado!<small>Era trampa: roba 4</small>', 'c-g');
+        this.flyBacks(deck, this.spotOf(el, ev.target, me), 4);
+        sfx.fanfare();
+      } else {
+        this.callout(el, '¡Desafío perdido!<small>Roba 6</small>', 'c-r');
+        this.flyBacks(deck, this.spotOf(el, ev.by, me), 6);
+        sfx.lock();
+      }
     } else if (ev.t === 'last') {
       this.callout(el, '¡Última!', 'c-y');
     } else if (ev.t === 'caught') {
@@ -693,6 +709,7 @@ views.play = {
     const cur = playerById(s, g.current);
     let msg;
     if (!g.inRoster) msg = 'Entraste a media mano: juegas en la siguiente.';
+    else if (g.myTurn && g.pending && g.canChallenge) msg = `<b>Te tiraron +4.</b> ¿Robas o desafías?`;
     else if (g.myTurn && g.pending) msg = `<b>Te tiraron +${g.pending}.</b> ${g.settings.stacking ? 'Responde con otro o roba.' : ''}`;
     else if (g.myTurn && g.drawnId != null) msg = '<b>Robaste una que sirve.</b> Tírala o pasa.';
     else if (g.myTurn) msg = '<b>¡Te toca!</b>';
@@ -702,12 +719,35 @@ views.play = {
 
     const n = g.myHand.length;
     const btns = [];
+    const exposedOther = g.exposed && g.exposed !== me && g.inRoster && g.phase === 'playing';
+    if (exposedOther) btns.push(`<button class="btn red catch-big" data-catch="${g.exposed}">¡Cáchalo! <small>+2 a ${esc(playerById(s, g.exposed).name)}</small></button>`);
+    if (g.myTurn && g.pending && g.canChallenge) btns.push(`<button class="btn yellow" data-challenge>Desafiar</button>`);
     if (g.myTurn && g.pending) btns.push(`<button class="btn red" data-draw>Robar ${g.pending}</button>`);
     else if (g.myTurn && g.drawnId == null) btns.push(`<button class="btn" data-draw>Robar</button>`);
     if (g.myTurn && g.drawnId != null) btns.push(`<button class="btn" data-pass>Pasar</button>`);
     const mayCall = g.settings.callLast && g.inRoster && !g.declared.includes(me) && (n === 1 || (n === 2 && g.myTurn));
-    if (mayCall) btns.push(`<button class="btn yellow ${g.exposed === me ? 'alert' : ''}" data-last>¡Última!</button>`);
+    if (mayCall) btns.push(`<button class="btn yellow last-btn ${g.exposed === me ? 'alert' : ''}" data-last>¡Última!</button>`);
     patch(el.querySelector('[data-mybtns]'), btns.join(''));
+
+    // Avisos de ¡Última! y del desafío, abajo de los botones.
+    let hint = '';
+    if (g.exposed === me) hint = '<span class="hint red">Se te olvidó: presiona ¡Última! ya, antes de que te cachen.</span>';
+    else if (g.myTurn && g.pending && g.canChallenge) hint = '<span class="hint">Si tenía del color que se pedía, roba 4 él. Si no tenía, robas 6.</span>';
+    else if (mayCall && n === 2) hint = '<span class="hint">Te quedan 2 cartas: presiona <b>¡Última!</b> antes de tirar.</span>';
+    else if (exposedOther) hint = `<span class="hint">${esc(playerById(s, g.exposed).name)} no presionó ¡Última!: cáchalo antes de que alguien tire.</span>`;
+    patch(el.querySelector('[data-hint]'), hint);
+
+    // Letreros cuando alguien queda expuesto (una vez).
+    if (g.exposed !== this.lastExposed) {
+      if (g.exposed === me) {
+        this.callout(el, '¡No dijiste <br>ÚLTIMA!', 'c-r');
+        sfx.basta();
+      } else if (g.exposed && g.inRoster) {
+        this.callout(el, `¡${esc(playerById(s, g.exposed).name)} no dijo<br>ÚLTIMA!`, 'c-r');
+        sfx.basta();
+      }
+      this.lastExposed = g.exposed;
+    }
 
     this.syncMe(el, s, g, me);
 
@@ -755,11 +795,9 @@ function leftovers(s, g) {
   return Object.entries(g.result?.left || {})
     .map(([id, cards]) => {
       const p = playerById(s, id);
-      const pts = cards.reduce((t, c) => t + cardPoints(c), 0);
       return `<div class="left-row">
         <span class="row nowrap gap-s">${spr(p.avatar, 2)}<b>${esc(id === s.me ? 'Tú' : p.name)}</b></span>
         <div class="left-cards">${cards.map((c) => cardHTML(c, { cls: 'mini' })).join('') || '<span class="small muted">sin cartas</span>'}</div>
-        <span class="pts-n">${pts}</span>
       </div>`;
     })
     .join('');
@@ -828,7 +866,7 @@ views.final = {
             ${pfp(w.avatar, 3, { crown: true })}
             <div>
               <h2 class="game-title">${mine ? '¡Ganaste la partida!' : `¡${esc(w.name)} ganó la partida!`}</h2>
-              <p class="small muted">${g.settings.target ? `Llegó a ${g.totals[g.result.winner]} puntos.` : 'Se quedó sin cartas primero.'}</p>
+              <p class="small muted">${mine ? 'Te quedaste sin cartas primero.' : 'Se quedó sin cartas primero.'}</p>
             </div>
           </header>
           ${Object.keys(g.result.left || {}).length ? `<section class="set-group"><h4>Cartas que quedaron</h4>${leftovers(s, g)}</section>` : ''}
