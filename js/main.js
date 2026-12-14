@@ -226,6 +226,7 @@ function render() {
   current.screen.update?.(api);
 }
 
+api.rerender = render;
 render();
 boot();
 

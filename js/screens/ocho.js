@@ -8,11 +8,44 @@ import { COLOR_NAMES, cardPoints } from '../games/ocho-engine.js';
 // Las animaciones son parte del juego (avisan qué pasó), así que van siempre.
 const calm = () => false;
 
+// Modo ligero: si el aparato es modesto o va lento, se quitan los efectos que se
+// repiten solos (rebotes, saltitos) y se vuelan menos cartas. Se decide una vez.
+let lite = null;
+function checkLite() {
+  if (lite !== null) return;
+  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+  if (weak) return setLite(true);
+  lite = false;
+  const t = [];
+  const tick = (n) => {
+    t.push(n);
+    if (t.length < 50) return requestAnimationFrame(tick);
+    const d = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
+    if (d[Math.floor(d.length / 2)] > 24) setLite(true); // menos de ~40 cuadros por segundo
+  };
+  requestAnimationFrame(tick);
+}
+function setLite(v) {
+  lite = v;
+  document.documentElement.classList.toggle('lite', v);
+}
+
+// Al terminar la mano, la mesa se queda un momento para ver la última carta.
+const HOLD_MS = 1800;
+let hold = { hand: null, until: 0 };
+
 const PHASE_GROUP = { setup: 'setup', playing: 'play', handEnd: 'handEnd', final: 'final' };
 
 export function key(api) {
   const g = api.state.game;
   const grp = PHASE_GROUP[g.phase] || 'setup';
+  if ((grp === 'handEnd' || grp === 'final') && active === views.play && views.play.hand === g.hand) {
+    if (hold.hand !== g.hand) {
+      hold = { hand: g.hand, until: Date.now() + HOLD_MS };
+      setTimeout(() => api.rerender?.(), HOLD_MS + 30);
+    }
+    if (Date.now() < hold.until) return `ocho:play:${g.hand}`;
+  }
   return `ocho:${grp}:${grp === 'play' || grp === 'handEnd' ? g.hand : ''}`;
 }
 
@@ -206,6 +239,13 @@ views.play = {
   mount(el, api) {
     this.lastEvent = null;
     this.picking = null;
+    this.wasMyTurn = false;
+    this.first = true;
+    this.hand = api.state.game.hand;
+    this.seatEls = new Map();
+    this.cardEls = new Map();
+    this.goneRects = new Map();
+    checkLite();
     el.innerHTML = `
       <div class="t-wrap">
         <div class="t-felt" data-felt>
@@ -329,6 +369,129 @@ views.play = {
     });
   },
 
+  // ---- Piezas de la mesa que se actualizan sin volver a dibujarse ----------
+  syncSeat(seatsEl, s, g, id, pos) {
+    const p = playerById(s, id);
+    let node = this.seatEls.get(id);
+    if (!node) {
+      node = document.createElement('div');
+      node.dataset.pid = id;
+      node.innerHTML = `
+        <div class="t-plate">
+          <span class="t-av">${spr(p.avatar, 3)}</span>
+          <span class="t-info"><span class="t-name">${esc(p.name)}</span><span class="t-count"></span></span>
+          <span class="t-turn">Turno</span><span class="t-think"><i></i><i></i><i></i></span>
+        </div>
+        <div class="t-fan"><div class="t-fan-in"></div></div>
+        <div class="t-extra"></div>`;
+      seatsEl.appendChild(node);
+      this.seatEls.set(id, node);
+    }
+    const n = g.counts[id] ?? 0;
+    const cls = `t-seat at-${pos}${id === g.current && g.phase === 'playing' ? ' cur' : ''}${p.online ? '' : ' off'}`;
+    if (node.className !== cls) node.className = cls;
+    patch(node.querySelector('.t-count'), `${n} ${n === 1 ? 'carta' : 'cartas'}`);
+    // Abanico: sólo se agregan o quitan reversos, y se reacomoda el giro.
+    const fan = node.querySelector('.t-fan-in');
+    const shown = Math.min(n, 9);
+    while (fan.children.length < shown) fan.appendChild(Object.assign(document.createElement('span'), { className: 'mini-back' }));
+    while (fan.children.length > shown) fan.lastElementChild.remove();
+    const spread = Math.min(10, 70 / Math.max(shown, 1));
+    [...fan.children].forEach((b, j) => b.style.setProperty('--r', `${(j - (shown - 1) / 2) * spread}deg`));
+    const last = n === 1 && g.declared.includes(id);
+    const canCatch = g.exposed === id && g.inRoster && g.phase === 'playing';
+    patch(
+      node.querySelector('.t-extra'),
+      `${last ? '<span class="otag">¡Última!</span>' : ''}${canCatch ? `<button class="btn red small" data-catch="${id}">¡Cáchalo!</button>` : ''}`,
+    );
+  },
+
+  syncMe(el, s, g, me) {
+    const box = el.querySelector('[data-mebar]');
+    if (!g.inRoster) return patch(box, '<span class="small cream">Estás mirando esta mano.</span>');
+    if (!box.querySelector('.t-plate')) {
+      const meP = playerById(s, me);
+      box._html = null;
+      box.innerHTML = `<div class="t-plate me">
+          <span class="t-av">${spr(meP.avatar, 3)}</span>
+          <span class="t-info"><span class="t-name">Tú</span><span class="t-count"></span></span>
+          <span class="t-turn">Turno</span>
+        </div><div class="t-extra"></div>`;
+    }
+    const n = g.myHand.length;
+    box.querySelector('.t-plate').classList.toggle('cur', g.myTurn);
+    patch(box.querySelector('.t-count'), `${n} ${n === 1 ? 'carta' : 'cartas'}`);
+    patch(box.querySelector('.t-extra'), n === 1 && g.declared.includes(me) ? '<span class="otag">¡Última!</span>' : '');
+  },
+
+  // Mano: cada carta es el mismo elemento mientras siga en la mano. Las que se
+  // quedan se deslizan a su nuevo lugar (FLIP) en vez de brincar.
+  syncHand(el, handEl, g) {
+    const before = new Map();
+    for (const [id, c] of this.cardEls) before.set(id, c.getBoundingClientRect());
+    const want = new Set(g.myHand.map((c) => c.i));
+    this.goneRects = new Map();
+    for (const [id, c] of this.cardEls) {
+      if (!want.has(id)) {
+        this.goneRects.set(id, before.get(id));
+        c.remove();
+        this.cardEls.delete(id);
+      }
+    }
+    const tpl = document.createElement('template');
+    g.myHand.forEach((card) => {
+      let c = this.cardEls.get(card.i);
+      if (!c) {
+        tpl.innerHTML = cardHTML(card, { attrs: `data-card="${card.i}" role="button" tabindex="0"` }).trim();
+        c = tpl.content.firstElementChild;
+        c.classList.add('enter');
+        this.cardEls.set(card.i, c);
+      }
+      c.classList.toggle('ok', g.myTurn && card.ok);
+      c.classList.toggle('no', g.myTurn && !card.ok);
+      handEl.appendChild(c); // también reordena
+    });
+    this.layoutHand(el);
+    for (const [id, c] of this.cardEls) {
+      const r0 = before.get(id);
+      if (!r0) continue;
+      const r1 = c.getBoundingClientRect();
+      const dx = r0.left - r1.left;
+      const dy = r0.top - r1.top;
+      if (Math.abs(dx) + Math.abs(dy) > 1) {
+        c.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
+    }
+  },
+
+  // Reparto: los reversos vuelan a cada asiento y mis cartas salen del mazo una por una.
+  dealFx(el, g, me, others) {
+    const deck = el.querySelector('[data-draw].deck-btn')?.getBoundingClientRect();
+    if (!deck) return;
+    const many = lite ? 2 : 7;
+    others.forEach((id, k) => setTimeout(() => this.flyBacks(deck, this.spotOf(el, id, me), many, 70), k * 60));
+    [...el.querySelectorAll('[data-hand] .card')].forEach((c, k) => {
+      const r = c.getBoundingClientRect();
+      c.animate(
+        [
+          { translate: `${deck.left - r.left}px ${deck.top - r.top}px`, rotate: '-20deg', opacity: 0 },
+          { translate: '0 0', rotate: '0deg', opacity: 1 },
+        ],
+        { duration: 380, delay: 120 + k * 75, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' },
+      );
+      setTimeout(() => sfx.tick(), 120 + k * 75);
+    });
+  },
+
+  ring(el) {
+    const d = el.querySelector('.discard');
+    if (!d || lite) return;
+    const r = document.createElement('span');
+    r.className = 'pile-ring';
+    d.appendChild(r);
+    r.addEventListener('animationend', () => r.remove());
+  },
+
   // ---- Animaciones --------------------------------------------------------
   // Origen/destino de una jugada: el asiento del jugador o mi mano.
   spotOf(el, pid, me) {
@@ -346,21 +509,21 @@ views.play = {
     setTimeout(() => w.remove(), 1400);
   },
 
-  flyBacks(from, to, n) {
+  flyBacks(from, to, n, gap = 110) {
     if (!from || !to || calm()) return;
-    for (let k = 0; k < Math.min(n, 6); k++) {
+    const count = Math.min(n, lite ? 2 : 6);
+    const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
+    const x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
+    for (let k = 0; k < count; k++) {
       const b = document.createElement('div');
       b.className = 'fly-back';
-      b.innerHTML = backHTML();
       document.body.appendChild(b);
-      const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
-      const x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
       b.animate(
         [
           { transform: `translate(${x0}px, ${y0}px) translate(-50%, -50%) rotate(0deg)`, opacity: 1 },
-          { transform: `translate(${x1}px, ${y1}px) translate(-50%, -50%) rotate(${k % 2 ? 20 : -20}deg) scale(0.6)`, opacity: 0.2 },
+          { transform: `translate(${x1}px, ${y1}px) translate(-50%, -50%) rotate(${k % 2 ? 18 : -18}deg) scale(0.7)`, opacity: 0.15 },
         ],
-        { duration: 420, delay: k * 110, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'both' },
+        { duration: 420, delay: k * gap, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'both' },
       ).onfinish = () => b.remove();
     }
   },
@@ -371,7 +534,7 @@ views.play = {
     if (ev.t === 'play') {
       // La carta vuela desde quien la tiró hasta la pila.
       const top = el.querySelector('.discard-pile .pile-card:last-child');
-      const from = this.spotOf(el, ev.by, me);
+      const from = (ev.by === me && this.goneRects.get(ev.card.i)) || this.spotOf(el, ev.by, me);
       if (top && from && !calm()) {
         const to = top.getBoundingClientRect();
         const dx = from.left + from.width / 2 - (to.left + to.width / 2);
@@ -385,17 +548,18 @@ views.play = {
           { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' },
         );
       }
+      setTimeout(() => this.ring(el), 300);
       const v = ev.card.v;
       if (v === 'S') this.callout(el, '¡Salta!', 'c-' + ev.card.c);
       else if (v === 'R') {
         this.callout(el, '¡Reversa!', 'c-' + ev.card.c);
-        el.querySelector('.discard')?.animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 500, easing: 'steps(8)' });
+        el.querySelector('.discard')?.animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 550, easing: 'cubic-bezier(.4,0,.2,1)' });
       } else if (v === 'D') this.callout(el, '+2', 'c-' + ev.card.c + ' big');
       else if (v === 'F') {
         this.callout(el, '+4', 'c-w big');
-        if (!calm()) el.querySelector('.t-wrap')?.animate(
-          [{ translate: '0 0' }, { translate: '-6px 3px' }, { translate: '6px -3px' }, { translate: '-3px -3px' }, { translate: '0 0' }],
-          { duration: 360, easing: 'steps(4)' },
+        if (!calm()) el.querySelector('.t-center')?.animate(
+          [{ translate: '0 0' }, { translate: '-8px 3px' }, { translate: '7px -3px' }, { translate: '-4px 2px' }, { translate: '2px -1px' }, { translate: '0 0' }],
+          { duration: 420, easing: 'ease-out' },
         );
       } else if (v === 'W') this.callout(el, `¡${COLOR_NAMES[ev.color]}!`, 'c-' + ev.color);
       if (ev.victim && ev.drew) setTimeout(() => this.flyBacks(deck, this.spotOf(el, ev.victim, me), ev.drew), 300);
@@ -417,6 +581,25 @@ views.play = {
           );
         });
       } else this.flyBacks(deck, this.spotOf(el, ev.by, me), n);
+    } else if (ev.t === 'win') {
+      const top = el.querySelector('.discard-pile .pile-card:last-child');
+      const from = (ev.by === me && this.goneRects.get(top ? Number(top.querySelector('.card')?.dataset.card) : -1)) || this.spotOf(el, ev.by, me);
+      if (top && from) {
+        const to = top.getBoundingClientRect();
+        top.animate(
+          [
+            { translate: `${from.left + from.width / 2 - (to.left + to.width / 2)}px ${from.top + from.height / 2 - (to.top + to.height / 2)}px`, scale: 0.75 },
+            { translate: '0 0', scale: 1.15, offset: 0.8 },
+            { translate: '0 0', scale: 1 },
+          ],
+          { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' },
+        );
+      }
+      setTimeout(() => this.ring(el), 300);
+      const who = ev.by === me ? '¡Ganaste!' : `¡Ganó ${esc(playerById(this.s, ev.by)?.name || '')}!`;
+      this.callout(el, who, 'turn');
+      if (ev.by === me) sfx.fanfare();
+      else sfx.land();
     } else if (ev.t === 'last') {
       this.callout(el, '¡Última!', 'c-y');
     } else if (ev.t === 'caught') {
@@ -453,6 +636,7 @@ views.play = {
     const s = api.state;
     const g = s.game;
     const me = s.me;
+    this.s = s;
 
     // Sonidos por lo que acaba de pasar.
     const evKey = JSON.stringify(g.event);
@@ -464,7 +648,7 @@ views.play = {
       else if (t === 'last') sfx.land();
       else if (t === 'caught') sfx.basta();
       else if (t === 'draw' || t === 'take') sfx.draw();
-      else sfx.click();
+      else if (t !== 'win') sfx.click();
     }
     this.lastEvent = evKey;
     this.wasMyTurn = g.myTurn;
@@ -477,31 +661,14 @@ views.play = {
     const layout = k === 1 ? ['top'] : k === 2 ? ['left', 'right'] : ['left', 'top', 'right'];
     const felt = el.querySelector('[data-felt]');
     felt.dataset.n = String(k + (mine >= 0 ? 1 : 0));
-    patch(
-      el.querySelector('[data-seats]'),
-      others
-        .map((id, i) => {
-          const p = playerById(s, id);
-          const n = g.counts[id] ?? 0;
-          const pos = layout[i] || 'top';
-          const shown = Math.min(n, 9);
-          const spread = Math.min(10, 70 / Math.max(shown, 1));
-          const fan = Array.from({ length: shown }, (_, j) => `<span class="mini-back" style="--r:${(j - (shown - 1) / 2) * spread}deg"></span>`).join('');
-          const last = n === 1 && g.declared.includes(id);
-          const canCatch = g.exposed === id && g.inRoster;
-          return `<div class="t-seat at-${pos} ${id === g.current ? 'cur' : ''} ${p.online ? '' : 'off'}" data-pid="${id}">
-            <div class="t-plate">
-              <span class="t-av">${spr(p.avatar, 3)}</span>
-              <span class="t-info"><span class="t-name">${esc(p.name)}</span><span class="t-count">${n} ${n === 1 ? 'carta' : 'cartas'}</span></span>
-              ${id === g.current ? '<span class="t-turn">Turno</span><span class="t-think"><i></i><i></i><i></i></span>' : ''}
-            </div>
-            <div class="t-fan"><div class="t-fan-in">${fan}</div></div>
-            ${last ? '<span class="otag">¡Última!</span>' : ''}
-            ${canCatch ? `<button class="btn red small" data-catch="${id}">¡Cáchalo!</button>` : ''}
-          </div>`;
-        })
-        .join(''),
-    );
+    const seatsEl = el.querySelector('[data-seats]');
+    others.forEach((id, i) => this.syncSeat(seatsEl, s, g, id, layout[i] || 'top'));
+    for (const [id, node] of this.seatEls) {
+      if (!others.includes(id)) {
+        node.remove();
+        this.seatEls.delete(id);
+      }
+    }
 
     patch(el.querySelector('[data-deckn]'), String(g.deckCount));
     el.querySelector('[data-draw]').classList.toggle('can', g.myTurn && g.drawnId == null);
@@ -542,35 +709,19 @@ views.play = {
     if (mayCall) btns.push(`<button class="btn yellow ${g.exposed === me ? 'alert' : ''}" data-last>¡Última!</button>`);
     patch(el.querySelector('[data-mybtns]'), btns.join(''));
 
-    const meP = playerById(s, me);
-    patch(
-      el.querySelector('[data-mebar]'),
-      g.inRoster
-        ? `<div class="t-plate me ${g.myTurn ? 'cur' : ''}">
-             <span class="t-av">${spr(meP.avatar, 3)}</span>
-             <span class="t-info"><span class="t-name">Tú</span><span class="t-count">${n} ${n === 1 ? 'carta' : 'cartas'}</span></span>
-             ${g.myTurn ? '<span class="t-turn">Turno</span>' : ''}
-           </div>
-           ${n === 1 && g.declared.includes(me) ? '<span class="otag">¡Última!</span>' : ''}`
-        : '<span class="small cream">Estás mirando esta mano.</span>',
-    );
+    this.syncMe(el, s, g, me);
 
     const handEl = el.querySelector('[data-hand]');
-    const html = g.myHand
-      .map((c) => cardHTML(c, { cls: g.myTurn ? (c.ok ? 'ok' : 'no') : '', attrs: `data-card="${c.i}" role="button" tabindex="0"` }))
-      .join('');
-    const prevIds = this.handIds || new Set();
-    if (handEl.innerHTML !== html) {
-      handEl.innerHTML = html;
-      this.layoutHand(el);
-    }
+    const prevIds = new Set(this.cardEls.keys());
+    this.syncHand(el, handEl, g);
     handEl.classList.toggle('my', g.myTurn);
     felt.classList.toggle('my-turn', g.myTurn);
     el.querySelector('.t-me')?.classList.toggle('my', g.myTurn);
-    this.handIds = new Set(g.myHand.map((c) => c.i));
 
+    if (this.first && g.event?.t === 'deal') this.dealFx(el, g, me, others);
     if (fresh) this.animateEvent(el, g, me, prevIds);
-    if (turnStarts) this.myTurnFx(el, g);
+    if (turnStarts) setTimeout(() => this.myTurnFx(el, g), this.first ? 900 : fresh ? 380 : 0);
+    this.first = false;
 
     if (this.picking != null && !g.myTurn) {
       this.picking = null;
