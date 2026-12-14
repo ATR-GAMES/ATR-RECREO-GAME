@@ -204,30 +204,31 @@ views.play = {
     this.lastEvent = null;
     this.picking = null;
     el.innerHTML = `
-      <div class="ocho-table">
-        <div class="felt">
-          <div class="rings"></div>
-          <div class="seats" data-seats></div>
-          <div class="center">
-            <div class="pile-zone">
+      <div class="t-wrap">
+        <div class="t-felt" data-felt>
+          <div class="t-seats" data-seats></div>
+          <div class="t-center">
+            <div class="t-mat">
               <button class="deck-btn" data-draw aria-label="Robar">
                 <span class="stack">${backHTML()}${backHTML()}${backHTML()}${backHTML()}</span>
                 <span class="deck-n" data-deckn></span>
               </button>
               <div class="discard">
-                <span class="dir-arrow top" data-dir>${spr('flecha', 2)}</span>
+                <span class="dir-arrow top">${spr('flecha', 2)}</span>
                 <div class="discard-pile" data-top></div>
-                <span class="dir-arrow bottom" data-dir2>${spr('flecha', 2)}</span>
+                <span class="dir-arrow bottom">${spr('flecha', 2)}</span>
               </div>
             </div>
-            <div class="status">
+            <div class="t-status">
               <div class="turn-msg" data-turn></div>
               <div class="event" data-event></div>
             </div>
-            <div class="actions" data-mybtns></div>
+            <div class="t-actions" data-mybtns></div>
           </div>
-          <div class="me-seat" data-mebar></div>
-          <div class="hand fan" data-hand></div>
+          <div class="t-bottom">
+            <div class="t-me" data-mebar></div>
+            <div class="t-hand" data-hand></div>
+          </div>
         </div>
       </div>
       <div data-picker></div>`;
@@ -348,28 +349,30 @@ views.play = {
     const mine = roster.indexOf(me);
     const others = mine >= 0 ? [...roster.slice(mine + 1), ...roster.slice(0, mine)] : roster.slice();
     const k = others.length;
+    const layout = k === 1 ? ['top'] : k === 2 ? ['left', 'right'] : ['left', 'top', 'right'];
+    const felt = el.querySelector('[data-felt]');
+    felt.dataset.n = String(k + (mine >= 0 ? 1 : 0));
     patch(
       el.querySelector('[data-seats]'),
       others
         .map((id, i) => {
           const p = playerById(s, id);
           const n = g.counts[id] ?? 0;
-          // Mesa de 4: tú abajo; con 2 jugadores el rival va enfrente, con 3 a los lados.
-          const pos = (k === 1 ? ['top'] : k === 2 ? ['left', 'right'] : ['left', 'top', 'right'])[i] || 'top';
-          const shown = Math.min(n, 8);
-          const spread = Math.min(9, 60 / Math.max(shown, 1));
+          const pos = layout[i] || 'top';
+          const shown = Math.min(n, 9);
+          const spread = Math.min(10, 70 / Math.max(shown, 1));
           const fan = Array.from({ length: shown }, (_, j) => `<span class="mini-back" style="--r:${(j - (shown - 1) / 2) * spread}deg"></span>`).join('');
           const last = n === 1 && g.declared.includes(id);
           const canCatch = g.exposed === id && g.inRoster;
-          return `<div class="seat pos-${pos} ${id === g.current ? 'cur' : ''} ${p.online ? '' : 'off'}">
-            <div class="seat-fan">${fan}</div>
-            <div class="portrait">
-              <span class="strip">${esc(p.name)}</span>
-              <span class="pic">${spr(p.avatar, 4)}</span>
-              <b class="sn">${n}</b>
-              ${last ? '<span class="otag">¡Última!</span>' : ''}
-              ${canCatch ? `<button class="btn red small" data-catch="${id}">¡Cáchalo!</button>` : ''}
+          return `<div class="t-seat at-${pos} ${id === g.current ? 'cur' : ''} ${p.online ? '' : 'off'}">
+            <div class="t-plate">
+              <span class="t-av">${spr(p.avatar, 3)}</span>
+              <span class="t-info"><span class="t-name">${esc(p.name)}</span><span class="t-count">${n} ${n === 1 ? 'carta' : 'cartas'}</span></span>
+              ${id === g.current ? '<span class="t-turn">Turno</span>' : ''}
             </div>
+            <div class="t-fan"><div class="t-fan-in">${fan}</div></div>
+            ${last ? '<span class="otag">¡Última!</span>' : ''}
+            ${canCatch ? `<button class="btn red small" data-catch="${id}">¡Cáchalo!</button>` : ''}
           </div>`;
         })
         .join(''),
@@ -391,8 +394,8 @@ views.play = {
         })
         .join(''),
     );
-    const felt = el.querySelector('.felt');
-    felt.className = `felt glow-${g.color}`;
+    felt.classList.remove('glow-r', 'glow-y', 'glow-g', 'glow-b');
+    if (g.color) felt.classList.add(`glow-${g.color}`);
     el.querySelector('.discard').classList.toggle('rev', g.dir < 0);
 
     const cur = playerById(s, g.current);
@@ -418,13 +421,13 @@ views.play = {
     patch(
       el.querySelector('[data-mebar]'),
       g.inRoster
-        ? `<div class="portrait ${g.myTurn ? 'cur' : ''}">
-             <span class="strip">${esc(meP.name)} (tú)</span>
-             <span class="pic">${spr(meP.avatar, 4)}</span>
-             <b class="sn">${n}</b>
-             ${n === 1 && g.declared.includes(me) ? '<span class="otag">¡Última!</span>' : ''}
-           </div>`
-        : '',
+        ? `<div class="t-plate me ${g.myTurn ? 'cur' : ''}">
+             <span class="t-av">${spr(meP.avatar, 3)}</span>
+             <span class="t-info"><span class="t-name">Tú</span><span class="t-count">${n} ${n === 1 ? 'carta' : 'cartas'}</span></span>
+             ${g.myTurn ? '<span class="t-turn">Turno</span>' : ''}
+           </div>
+           ${n === 1 && g.declared.includes(me) ? '<span class="otag">¡Última!</span>' : ''}`
+        : '<span class="small cream">Estás mirando esta mano.</span>',
     );
 
     const handEl = el.querySelector('[data-hand]');
