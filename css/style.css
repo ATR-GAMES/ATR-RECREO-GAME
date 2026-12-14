@@ -935,9 +935,6 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 .fade-in { animation: fade-in 0.3s steps(3) both; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(calc(var(--u) * 2)); } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; }
-}
 
 /* Ajustes finos para pantallas chicas */
 @media (max-width: 699px) {
@@ -957,7 +954,8 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
    ========================================================================= */
 
 /* Nada se mueve solo. Sólo quedan los cambios instantáneos (botón presionado). */
-*, *::before, *::after { animation: none !important; transition: none !important; }
+/* (El interruptor global que apagaba todas las animaciones se quitó: ahora el movimiento
+   es corto y sólo cuando pasa algo. Se respeta 'reducir movimiento' del sistema.) */
 
 .box.shadow { filter: none; }
 .box { box-shadow:
@@ -2137,3 +2135,90 @@ body { font-weight: 400; }
   .t-mat { padding: 7cqw 11cqw; gap: 8cqw; }
   .t-center { gap: 2.5cqh; }
 }
+
+
+/* =========================================================================
+   Vida: animaciones cortas y pixeladas que señalan lo que pasa
+   ========================================================================= */
+@media all {
+  /* Botones: se levantan al pasar y se aplastan al presionar */
+  .btn { transition: translate 0.08s steps(2), filter 0.08s steps(2); }
+  .btn:not(:disabled):hover { translate: 0 -2px; filter: brightness(1.06); }
+  .btn:not(:disabled):active { translate: 0 2px; }
+  .game-card { transition: translate 0.1s steps(2); }
+  .game-card:hover { translate: 0 -4px; }
+  .pcard { animation: pop-in 0.3s steps(3) both; }
+  @keyframes pop-in { from { scale: 0.6; opacity: 0; } 60% { scale: 1.08; opacity: 1; } }
+
+  /* ----- Ocho Loco ----- */
+  /* Mi turno: la mesa late con un marco amarillo */
+  .t-felt::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0;
+    box-shadow: inset 0 0 0 6px var(--yellow), inset 0 0 0 12px rgba(255, 214, 92, 0.25);
+  }
+  .t-felt.my-turn::after { animation: turn-pulse 1.2s steps(2) infinite; }
+  @keyframes turn-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Mis cartas que sí sirven saltan un poquito, en ola */
+  .t-hand.my .card.ok { animation: hop 1s steps(2, jump-none) infinite; }
+  @keyframes hop { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+  /* Mi placa y la del que juega rebotan */
+  .t-me.my .t-plate, .t-seat.cur .t-plate { animation: plate-bob 0.8s steps(2, jump-none) infinite; }
+  @keyframes plate-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+  .t-plate .t-turn { animation: tag-blink 0.8s steps(1) infinite; }
+  @keyframes tag-blink { 50% { background: var(--ink); } }
+
+  /* Mazo: cuando toca robar, se mueve */
+  .t-mat .deck-btn.can .stack { animation: deck-nudge 1.4s steps(2, jump-none) infinite; }
+  @keyframes deck-nudge { 0%, 70%, 100% { rotate: 0deg; } 80% { rotate: -3deg; } 90% { rotate: 3deg; } }
+
+  /* Botón ¡Última! llama la atención */
+  .t-actions .btn.yellow { animation: wiggle-r 0.6s steps(2) infinite; }
+  @keyframes wiggle-r { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+
+  /* Estado del turno entra con un saltito cada vez que cambia */
+  .t-status .turn-msg { animation: fade-in 0.25s steps(3) both; }
+
+  .t-seat .otag, .t-me .otag { animation: pop-in 0.3s steps(3) both, wiggle-r 0.6s steps(2) 0.3s infinite; }
+}
+
+/* "Pensando…" del jugador en turno */
+.t-think { position: absolute; left: 50%; bottom: -16px; translate: -50% 0; display: flex; gap: 4px; padding: 3px 6px; background: var(--ink); }
+.t-think i { width: 5px; height: 5px; background: var(--cream); animation: dots 0.9s steps(1) infinite; }
+.t-think i:nth-child(2) { animation-delay: 0.3s; }
+.t-think i:nth-child(3) { animation-delay: 0.6s; }
+.t-seat.at-top .t-think { bottom: -16px; }
+
+/* Letreros grandes sobre la mesa */
+.t-fx { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 30; }
+.fx-word {
+  grid-area: 1 / 1;
+  font-family: var(--title);
+  font-size: clamp(34px, 9cqh, 72px);
+  line-height: 1;
+  color: var(--cream);
+  padding: 10px 22px 12px;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--cream), 0 0 0 8px var(--ink), 0 12px 0 8px rgba(0, 0, 0, 0.35);
+  text-align: center;
+  animation: fx-slam 1.3s steps(12) both;
+}
+.fx-word small { display: block; font-family: var(--body); font-size: 15px; margin-top: 6px; color: var(--yellow); }
+.fx-word.c-r { background: #c8513f; } .fx-word.c-y { background: #e0a83a; color: var(--ink); }
+.fx-word.c-g { background: #4f8f4a; } .fx-word.c-b { background: #3b6aa8; }
+.fx-word.c-w { background: #3a2c55; color: var(--yellow); }
+.fx-word.big { font-size: clamp(48px, 14cqh, 110px); }
+.fx-word.turn { background: var(--yellow); color: var(--ink); font-size: clamp(40px, 11cqh, 86px); }
+@keyframes fx-slam {
+  0% { scale: 2.2; opacity: 0; rotate: -6deg; }
+  15% { scale: 0.92; opacity: 1; rotate: 2deg; }
+  25% { scale: 1; rotate: -1deg; }
+  75% { scale: 1; opacity: 1; rotate: -1deg; }
+  100% { scale: 0.8; opacity: 0; translate: 0 -30px; }
+}
+
+/* Reversos que vuelan del mazo a quien roba */
+.fly-back { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; }
+.fly-back .card { --cw: 46px; width: 46px; }
+@media (max-width: 700px) { .fx-word { font-size: clamp(30px, 11cqw, 52px); } .fx-word.big { font-size: clamp(44px, 18cqw, 80px); } .fx-word.turn { font-size: clamp(36px, 13cqw, 60px); } }

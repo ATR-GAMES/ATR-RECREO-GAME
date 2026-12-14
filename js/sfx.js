@@ -62,6 +62,11 @@ export const sfx = {
   lock: () => tone(220, 0.25, { slide: -120, vol: 0.06 }),
   vote: () => tone(330, 0.06, { slide: -80, vol: 0.05 }),
   score: (i = 0) => tone(523 + i * 60, 0.05, { vol: 0.035, type: 'triangle' }),
+  turn: () => {
+    [587, 740, 880].forEach((f, i) => tone(f, 0.09, { at: i * 0.09, vol: 0.06 }));
+    tone(1175, 0.18, { at: 0.27, vol: 0.05, type: 'triangle' });
+  },
+  draw: () => tone(240, 0.06, { slide: 200, vol: 0.04, type: 'triangle' }),
   fanfare: () => {
     [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i === 5 ? 0.35 : 0.12, { at: i * 0.13, vol: 0.06 }));
   },
