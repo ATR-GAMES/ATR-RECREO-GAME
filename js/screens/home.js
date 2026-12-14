@@ -10,7 +10,6 @@ export function mount(el, api) {
     <section class="home">
       <div class="home-head">
         <div class="logo">RECREO</div>
-        <div class="tag outline-text">la sala de juegos de la banda</div>
       </div>
 
       ${

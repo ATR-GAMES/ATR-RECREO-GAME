@@ -6,7 +6,6 @@ export function mount(el) {
     <section class="home">
       <div class="home-head">
         <div class="logo">RECREO</div>
-        <div class="tag outline-text">falta conectar la sala</div>
       </div>
       <div class="box shadow stack">
         <div class="row nowrap">${spr('robot', 4, 'bob')}<h3>Casi listo</h3></div>

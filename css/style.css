@@ -1030,3 +1030,7 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 .rev-cat { padding: calc(var(--u) * 3.5); }
 .ans { box-shadow: none; margin-bottom: calc(var(--u) * 1.5); }
 .ans.mine { box-shadow: inset var(--u) 0 0 var(--yellow-d); }
+
+/* Logo grande en la portada (se ajusta al ancho en celular) */
+.home-head .logo { font-size: min(calc(var(--u) * 26), 15vw); }
+.home-head { margin: calc(var(--u) * 10) 0 calc(var(--u) * 10); }
