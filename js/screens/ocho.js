@@ -356,8 +356,8 @@ views.play = {
           const n = g.counts[id] ?? 0;
           // Mesa de 4: tú abajo; con 2 jugadores el rival va enfrente, con 3 a los lados.
           const pos = (k === 1 ? ['top'] : k === 2 ? ['left', 'right'] : ['left', 'top', 'right'])[i] || 'top';
-          const shown = Math.min(n, 14);
-          const spread = Math.min(8, 80 / Math.max(shown, 1));
+          const shown = Math.min(n, 8);
+          const spread = Math.min(9, 60 / Math.max(shown, 1));
           const fan = Array.from({ length: shown }, (_, j) => `<span class="mini-back" style="--r:${(j - (shown - 1) / 2) * spread}deg"></span>`).join('');
           const last = n === 1 && g.declared.includes(id);
           const canCatch = g.exposed === id && g.inRoster;
