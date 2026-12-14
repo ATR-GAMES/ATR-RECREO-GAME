@@ -1392,3 +1392,7 @@ body { font-weight: 400; }
   .ready-dock .row { width: 100%; }
   .ready-dock .row .btn { flex: 1; min-width: 0; }
 }
+
+/* El botón ¡BASTA! va al final de la hoja, sin flotar encima de las respuestas */
+.basta-dock { position: static; padding: 0; margin-top: calc(var(--u) * 4); }
+.basta-dock .basta-btn { width: 100%; }
