@@ -245,7 +245,11 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
   }
 
   function startHost() {
-    session.host = new HostRunner();
+    // Se registra ANTES de escuchar acciones: si escuchar dispara un cambio que vuelve a
+    // llamar checkHost(), ya hay anfitrión y no se crea un segundo motor (dos letras).
+    const runner = new HostRunner();
+    session.host = runner;
+    runner.listen();
   }
   function stopHost() {
     session?.host?.stop();
@@ -271,6 +275,9 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
         this.engine = new GAMES[this.gameId](this.room).hydrate(g.state ? JSON.parse(g.state) : null);
         this.engine.resume();
       }
+    }
+
+    listen() {
       this.unsubs.push(
         onChildAdded(R('actions'), (snap) => {
           const a = snap.val();

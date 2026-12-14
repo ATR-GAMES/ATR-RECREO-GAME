@@ -52,7 +52,7 @@ export function chatSection() {
       <h3 class="row gap-s" style="margin-bottom:calc(var(--u)*3)">Pizarrón</h3>
       <div class="chat-log" data-chat-log></div>
       <form class="chat-form" data-chat-form autocomplete="off">
-        <input class="field" name="t" maxlength="140" placeholder="Di algo a la banda…" aria-label="Mensaje">
+        <input class="field" name="t" maxlength="140" placeholder="Escribe un mensaje…" aria-label="Mensaje">
         <button class="btn teal small" type="submit">Enviar</button>
       </form>
     </div>`;

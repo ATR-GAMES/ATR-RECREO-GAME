@@ -90,12 +90,18 @@ views.setup = {
     el.innerHTML = `
       <div class="simple">
         <div class="box stack">
-          <div class="row between">
-            <h2 class="title-basta">BASTA</h2>
-            <span class="small muted" data-summary></span>
-          </div>
+          <header class="game-head">
+            ${spr('hoja', 3)}
+            <div>
+              <h2 class="game-title">Basta</h2>
+              <p class="small muted">Sale una letra y escribes una palabra por categoría.</p>
+            </div>
+          </header>
 
-          <div class="players compact" data-players></div>
+          <section class="lobby-players">
+            <div class="set-head"><h4>Jugadores</h4><span class="muted small" data-pcount></span></div>
+            <div class="pgrid" data-pgrid></div>
+          </section>
 
           <div class="row nowrap">
             <input class="field small grow" data-link readonly aria-label="Enlace de invitación">
@@ -105,27 +111,32 @@ views.setup = {
           <div data-start></div>
 
           <details class="fold" data-settings>
-            <summary>Ajustes</summary>
-            <div class="stack fold-body">
-              <div>
-                <span class="lbl">Categorías</span>
+            <summary><span>Ajustes</span><span class="fold-sum" data-summary></span></summary>
+            <div class="fold-body settings">
+              <section class="set-group">
+                <h4>Partida</h4>
+                <div class="set-row"><span>Rondas</span><div class="seg joined" data-seg="rounds"></div></div>
+                <div class="set-row"><span>Tiempo por ronda</span><div class="seg joined" data-seg="timeLimit"></div></div>
+                <div class="set-row"><span>Tiempo extra tras ¡Basta!</span><div class="seg joined" data-seg="stopSeconds"></div></div>
+              </section>
+
+              <section class="set-group">
+                <div class="set-head"><h4>Categorías</h4><span class="muted small" data-cat-count></span></div>
+                <div class="set-row" data-presets><span>Usar lista</span><div class="seg joined">
+                  ${Object.keys(PRESETS).map((k) => `<button data-preset="${esc(k)}">${esc(k)}</button>`).join('')}
+                </div></div>
                 <div class="chips" data-cats></div>
-                <form class="row nowrap" data-add-cat style="margin-top:calc(var(--u)*3)" autocomplete="off">
-                  <input class="field grow" name="c" maxlength="24" placeholder="Nueva categoría…" aria-label="Nueva categoría">
-                  <button class="btn small" type="submit">Agregar</button>
+                <form class="add-cat" data-add-cat autocomplete="off">
+                  <input class="field small grow" name="c" maxlength="24" placeholder="Escribe otra categoría…" aria-label="Nueva categoría">
+                  <button class="btn small" type="submit">+ Agregar</button>
                 </form>
-                <div class="row gap-s" data-presets style="margin-top:calc(var(--u)*2)">
-                  <span class="tiny muted display">Listas:</span>
-                  ${Object.keys(PRESETS).map((k) => `<button class="btn small" data-preset="${esc(k)}">${esc(k)}</button>`).join('')}
-                </div>
-              </div>
-              <div><span class="lbl">Rondas</span><div class="seg" data-seg="rounds"></div></div>
-              <div><span class="lbl">Tiempo por ronda</span><div class="seg" data-seg="timeLimit"></div></div>
-              <div><span class="lbl">Segundos para terminar después del ¡Basta!</span><div class="seg" data-seg="stopSeconds"></div></div>
-              <div>
-                <span class="lbl">Letras <span class="muted" style="font-weight:400">(toca para quitar o poner)</span></span>
+              </section>
+
+              <section class="set-group">
+                <div class="set-head"><h4>Letras</h4><span class="muted small" data-letter-count></span></div>
+                <p class="small muted">Toca una letra para quitarla o ponerla.</p>
                 <div class="letters" data-letters></div>
-              </div>
+              </section>
             </div>
           </details>
 
@@ -193,15 +204,36 @@ views.setup = {
     const st = g.settings;
     updateInvite(el, api);
 
-    const time = st.timeLimit ? `${st.timeLimit / 60 >= 1 && st.timeLimit % 60 === 0 ? st.timeLimit / 60 + ' min' : fmt(st.timeLimit * 1000)} por ronda` : 'sin límite de tiempo';
+    const time = st.timeLimit ? `${st.timeLimit / 60 >= 1 && st.timeLimit % 60 === 0 ? st.timeLimit / 60 + ' min' : fmt(st.timeLimit * 1000)} por ronda` : 'sin límite';
     patch(el.querySelector('[data-summary]'), `${st.rounds} rondas · ${st.categories.length} categorías · ${time}`);
+
+    const ps = s.players.slice().sort((a, b) => (b.id === s.hostId) - (a.id === s.hostId) || (a.joinedAt || 0) - (b.joinedAt || 0));
+    const on = ps.filter((p) => p.online).length;
+    patch(el.querySelector('[data-pcount]'), `${on} conectad${on === 1 ? 'o' : 'os'}`);
+    const empty = Math.max(0, 4 - ps.length);
+    patch(
+      el.querySelector('[data-pgrid]'),
+      ps
+        .map(
+          (p) => `<div class="pcard ${p.id === s.me ? 'me' : ''} ${p.online ? '' : 'off'}">
+            ${spr(p.avatar, 4)}
+            <span class="pname">${esc(p.name)}${p.id === s.me ? ' <small>(tú)</small>' : ''}</span>
+            ${p.id === s.hostId ? '<span class="ptag">Anfitrión</span>' : p.online ? '' : '<span class="ptag off">Desconectado</span>'}
+          </div>`,
+        )
+        .join('') + '<div class="pcard empty"><span>Invita a alguien</span></div>'.repeat(empty),
+    );
 
     patch(
       el.querySelector('[data-cats]'),
-      st.categories.map((c, i) => `<span class="chip">${esc(c)}${host ? `<button data-rm="${i}" aria-label="Quitar ${esc(c)}">x</button>` : ''}</span>`).join(''),
+      st.categories.map((c, i) => `<span class="chip">${esc(c)}${host ? `<button data-rm="${i}" aria-label="Quitar ${esc(c)}">✕</button>` : ''}</span>`).join(''),
     );
     el.querySelector('[data-add-cat]').hidden = !host;
     el.querySelector('[data-presets]').hidden = !host;
+    patch(el.querySelector('[data-cat-count]'), `${st.categories.length} de 12`);
+    const active = Object.keys(PRESETS).find((k) => PRESETS[k].join('|') === st.categories.join('|'));
+    el.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === active)));
+    patch(el.querySelector('[data-letter-count]'), `${g.alphabet.length - st.excluded.length} de ${g.alphabet.length} en juego`);
 
     const seg = (name, opts) =>
       patch(
@@ -539,7 +571,7 @@ views.review = {
               const voted = c.votes.includes(me);
               const canVote = inRoster && pid !== me && c.status !== 'empty' && c.status !== 'letter';
               const reason =
-                c.status === 'empty' ? 'sin respuesta' : c.status === 'letter' ? `no empieza con ${g.letter}` : c.status === 'voted' ? 'la banda dijo que no' : '';
+                c.status === 'empty' ? 'sin respuesta' : c.status === 'letter' ? `no empieza con ${g.letter}` : c.status === 'voted' ? 'los demás dijeron que no' : '';
               return `<div class="ans ${c.status === 'empty' ? 'empty' : ''} ${c.status === 'voted' || c.status === 'letter' ? 'rejected' : ''} ${pid === me ? 'mine' : ''}">
                 ${pfp(p.avatar, 2)}
                 <div><span class="txt">${c.text ? esc(c.text) : '—'}</span><span class="who">${esc(pid === me ? 'Tú' : p.name)}${reason ? ` · ${reason}` : ''}</span></div>
@@ -561,7 +593,7 @@ views.review = {
       `<div class="ready-faces">${g.roster.map((id) => `<span class="pfp ${ready.has(id) ? 'on' : ''}" title="${esc(playerById(s, id).name)}">${spr(playerById(s, id).avatar, 2)}</span>`).join('')}</div>
        <span class="small">${waiting === 0 ? 'Calificando…' : `Faltan ${waiting} por dar el visto bueno`}</span>
        <div class="row gap-s">
-         ${api.isHost() ? `<button class="btn small" data-force>Calificar ya</button>` : ''}
+         ${api.isHost() ? `<button class="btn" data-force>Calificar ya</button>` : ''}
          ${inRoster ? `<button class="btn ${amReady ? 'yellow' : 'green'}" data-ready>${amReady ? 'Esperar, sigo viendo' : '¡Listo!'}</button>` : ''}
        </div>`,
     );

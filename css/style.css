@@ -1034,3 +1034,361 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 /* Logo grande en la portada (se ajusta al ancho en celular) */
 .home-head .logo { font-size: min(calc(var(--u) * 26), 15vw); }
 .home-head { margin: calc(var(--u) * 10) 0 calc(var(--u) * 10); }
+
+/* Barra superior: código, sonido y salir a la misma altura que el logo RECREO */
+.topbar { --bh: 40px; }
+.topbar .btn {
+  height: var(--bh);
+  padding-top: 0;
+  padding-bottom: 0;
+  margin: var(--u) var(--u) var(--u);
+}
+.topbar .btn.icon { width: calc(var(--bh) + var(--u) * 2); padding: 0; }
+.topbar .btn.icon .spr { width: 24px; height: 24px; }
+.btn.code-chip {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  text-transform: none;
+  letter-spacing: 0;
+  padding-left: calc(var(--u) * 3);
+  padding-right: calc(var(--u) * 3);
+}
+.code-chip .k { font-family: var(--body); font-weight: 400; font-size: 15px; color: var(--ink-3); white-space: nowrap; }
+.code-chip b { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: 3px; margin-right: -3px; }
+.topbar-actions, .topbar > div:last-child { align-items: center; }
+@media (max-width: 700px) {
+  .topbar { --bh: 26px; gap: calc(var(--u) * 2); }
+  .code-chip .k { font-size: 11px; }
+  .code-chip b { font-size: 15px; letter-spacing: 2px; margin-right: -2px; }
+  .btn.code-chip { padding-left: calc(var(--u) * 2); padding-right: calc(var(--u) * 2); gap: var(--u); }
+  .topbar .btn.small.red { padding-left: calc(var(--u) * 2.5); padding-right: calc(var(--u) * 2.5); font-size: 10px; }
+}
+
+/* Nombre del juego en la barra: el mismo logo de la portada, a escala (pixel de 2px) */
+.topbar .brand.logo {
+  --u: 2px;
+  font-size: calc(var(--u) * 31);
+  padding: 0 0 calc(var(--u) * 3);
+  margin-left: calc(var(--u) * 2);
+  text-shadow:
+    var(--u) 0 0 var(--ink), calc(var(--u) * -1) 0 0 var(--ink),
+    0 var(--u) 0 var(--ink), 0 calc(var(--u) * -1) 0 var(--ink),
+    var(--u) var(--u) 0 var(--ink), calc(var(--u) * -1) var(--u) 0 var(--ink),
+    var(--u) calc(var(--u) * -1) 0 var(--ink), calc(var(--u) * -1) calc(var(--u) * -1) 0 var(--ink),
+    0 calc(var(--u) * 2) 0 var(--orange),
+    var(--u) calc(var(--u) * 2) 0 var(--orange), calc(var(--u) * -1) calc(var(--u) * 2) 0 var(--orange),
+    0 calc(var(--u) * 3) 0 var(--ink), var(--u) calc(var(--u) * 3) 0 var(--ink), calc(var(--u) * -1) calc(var(--u) * 3) 0 var(--ink),
+    calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--ink), calc(var(--u) * -2) calc(var(--u) * 2) 0 var(--ink);
+}
+@media (max-width: 700px) {
+  .topbar .brand.logo { font-size: min(calc(var(--u) * 15), 7vw); letter-spacing: 0; }
+}
+@media (max-width: 700px) {
+  .code-chip .k-long { display: none; }
+  .topbar .brand.logo { font-size: min(calc(var(--u) * 19), 6.4vw); }
+  .topbar .btn.icon .spr { width: 16px; height: 16px; }
+}
+
+.topbar .btn.small.red { font-size: calc(var(--u) * 3.6); padding-left: calc(var(--u) * 4); padding-right: calc(var(--u) * 4); }
+@media (max-width: 700px) { .topbar .btn.small.red { font-size: 10px; padding-left: calc(var(--u) * 2.5); padding-right: calc(var(--u) * 2.5); } }
+/* Etiqueta del código con la misma letra pixel de los botones */
+.code-chip .k { font-family: inherit; font-weight: inherit; text-transform: uppercase; letter-spacing: calc(var(--u) * 0.4); font-size: calc(var(--u) * 3); color: var(--ink-3); }
+@media (max-width: 700px) { .code-chip .k { font-size: 9px; letter-spacing: 1px; } }
+@media (max-width: 700px) {
+  .topbar { --bh: 24px; }
+  .topbar .row.gap-s { gap: calc(var(--u) * 1.5); }
+  .topbar .brand.logo { margin-left: 0; }
+}
+@media (max-width: 380px) {
+  .topbar .brand.logo { font-size: 6.2vw; }
+  .code-chip .k { display: none; }
+}
+
+/* =========================================================================
+   Tipografía: sólo dos usos.
+   - Silkscreen: el logo RECREO y los títulos grandes de pantalla.
+   - Pixelify: todo lo demás, sin espaciado extra ni mayúsculas forzadas.
+   ========================================================================= */
+:root { --display: 'Pixelify', ui-monospace, monospace; --title: 'Silkscreen', 'Pixelify', monospace; }
+*, *::before, *::after { letter-spacing: 0 !important; text-transform: none !important; }
+.logo, .title-basta { font-family: var(--title) !important; letter-spacing: var(--u) !important; }
+.topbar .brand.logo { letter-spacing: calc(var(--u) * 0.5) !important; }
+
+/* Pesos: 400 para texto, 700 para botones, títulos y números */
+body { font-weight: 400; }
+.btn, h1, h2, h3, .lbl, .fold summary, .code-chip b, .pts, .tot { font-weight: 700; }
+
+/* Tamaños consistentes */
+.btn { font-size: calc(var(--u) * 4.5); }
+.btn.small { font-size: calc(var(--u) * 3.8); }
+.btn.big { font-size: calc(var(--u) * 6); }
+.fold summary { font-size: calc(var(--u) * 4.5); }
+.lbl { font-size: calc(var(--u) * 3.8); }
+.code-chip .k { font-family: var(--body); font-weight: 400; font-size: calc(var(--u) * 3.8); color: var(--ink-3); }
+.code-chip b { font-size: calc(var(--u) * 6); letter-spacing: calc(var(--u) * 0.8) !important; }
+.topbar .btn.small.red { font-size: calc(var(--u) * 4.5); }
+@media (max-width: 700px) {
+  .code-chip .k { font-size: 12px; }
+  .code-chip b { font-size: 18px; }
+  .topbar .btn.small.red { font-size: 13px; }
+}
+
+/* Pixelify es más angosta que Silkscreen: subo los textos chicos para que se lean */
+.title-basta { letter-spacing: calc(var(--u) * 0.5) !important; }
+.small { font-size: calc(var(--u) * 4); }
+.tiny { font-size: calc(var(--u) * 3.5); }
+.lbl, .cat-lbl, .cat label { font-size: calc(var(--u) * 4); }
+.round-head .info .k { font-size: calc(var(--u) * 4); }
+.score-table th { font-size: calc(var(--u) * 3.8); }
+.avatars button span, .avatars .nm { font-size: calc(var(--u) * 3.6); }
+.or { font-size: calc(var(--u) * 3.6); }
+.seg button, .letters button, .chip { font-size: calc(var(--u) * 4); }
+.racer { font-size: calc(var(--u) * 4); }
+.pts { font-size: calc(var(--u) * 3.8); }
+
+/* =========================================================================
+   Panel de ajustes: tres grupos ordenados
+   ========================================================================= */
+.settings { display: grid; gap: calc(var(--u) * 4); }
+.set-group {
+  display: grid;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 4);
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 var(--u) var(--paper-3);
+}
+.set-group h4 { margin: 0; font-size: calc(var(--u) * 4.5); font-weight: 700; color: var(--ink); }
+.set-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 2); }
+.set-group p { margin: calc(var(--u) * -1.5) 0 0; }
+
+/* Fila: nombre a la izquierda, opciones a la derecha */
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); flex-wrap: wrap; }
+.set-row > span { font-size: calc(var(--u) * 4); color: var(--ink-2, var(--ink)); }
+
+/* Opciones unidas en una sola barra */
+.seg.joined { gap: 0; flex-wrap: nowrap; box-shadow: 0 0 0 var(--u) var(--ink); margin: var(--u); background: var(--cream); }
+.seg.joined button {
+  margin: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 3);
+  min-width: calc(var(--u) * 11);
+  font-size: calc(var(--u) * 3.8);
+  white-space: nowrap;
+}
+.seg.joined button + button { box-shadow: inset var(--u) 0 0 var(--paper-3); }
+.seg.joined button[aria-pressed='true'] { background: var(--teal); color: var(--cream); box-shadow: none; }
+.seg.joined button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--paper); }
+
+/* Categorías: fichas más ligeras con ✕ discreta */
+.set-group .chips { gap: calc(var(--u) * 2); }
+.set-group .chip {
+  margin: 0;
+  padding: var(--u) var(--u) var(--u) calc(var(--u) * 3);
+  background: var(--cream);
+  box-shadow: inset 0 0 0 var(--u) var(--paper-4);
+  font-size: calc(var(--u) * 3.8);
+}
+.set-group .chip button {
+  background: transparent;
+  color: var(--ink-3);
+  box-shadow: none;
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+  margin: 0;
+  font-size: calc(var(--u) * 3.4);
+}
+.set-group .chip button:hover { color: var(--red); }
+.add-cat { display: flex; gap: calc(var(--u) * 3); align-items: center; }
+.add-cat .field { min-width: 0; }
+
+/* Letras: más chicas y en una cuadrícula pareja */
+.set-group .letters { grid-template-columns: repeat(14, 1fr); gap: calc(var(--u) * 1); }
+.set-group .letters button { margin: calc(var(--u) * 0.75); font-size: calc(var(--u) * 3.6); box-shadow: 0 0 0 var(--u) var(--ink); }
+.set-group .letters button.off { box-shadow: 0 0 0 var(--u) var(--paper-4); }
+
+@media (max-width: 700px) {
+  .set-group { padding: calc(var(--u) * 3); }
+  .set-row { flex-direction: column; align-items: stretch; gap: calc(var(--u) * 1.5); }
+  .seg.joined button { flex: 1; min-width: 0; padding-left: var(--u); padding-right: var(--u); }
+  .set-group .letters { grid-template-columns: repeat(9, 1fr); }
+}
+.add-cat .btn { white-space: nowrap; flex: none; }
+.add-cat .field { height: calc(var(--u) * 10); padding-top: 0; padding-bottom: 0; font-size: calc(var(--u) * 3.8); }
+.add-cat .btn { height: calc(var(--u) * 10); padding-top: 0; padding-bottom: 0; }
+
+/* Título BASTA: mismo dibujo que el logo RECREO, en rojo */
+.title-basta {
+  --u: 2px;
+  margin: 0 0 calc(var(--u) * 3) calc(var(--u) * 2);
+  font-size: calc(var(--u) * 20);
+  line-height: 1;
+  color: var(--red);
+  letter-spacing: calc(var(--u) * 1) !important;
+  text-shadow:
+    var(--u) 0 0 var(--ink), calc(var(--u) * -1) 0 0 var(--ink),
+    0 var(--u) 0 var(--ink), 0 calc(var(--u) * -1) 0 var(--ink),
+    var(--u) var(--u) 0 var(--ink), calc(var(--u) * -1) var(--u) 0 var(--ink),
+    var(--u) calc(var(--u) * -1) 0 var(--ink), calc(var(--u) * -1) calc(var(--u) * -1) 0 var(--ink),
+    0 calc(var(--u) * 2) 0 var(--red-d),
+    var(--u) calc(var(--u) * 2) 0 var(--red-d), calc(var(--u) * -1) calc(var(--u) * 2) 0 var(--red-d),
+    0 calc(var(--u) * 3) 0 var(--ink), var(--u) calc(var(--u) * 3) 0 var(--ink), calc(var(--u) * -1) calc(var(--u) * 3) 0 var(--ink),
+    calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--ink), calc(var(--u) * -2) calc(var(--u) * 2) 0 var(--ink);
+}
+@media (max-width: 700px) { .title-basta { font-size: calc(var(--u) * 16); } }
+.title-row { align-items: center; }
+
+/* BASTA: sin contorno (se comía los huecos de las letras); sólo franja y sombra */
+.title-basta {
+  text-shadow:
+    0 calc(var(--u) * 2) 0 var(--red-d),
+    0 calc(var(--u) * 4) 0 var(--ink);
+  letter-spacing: calc(var(--u) * 2) !important;
+  margin: 0 0 calc(var(--u) * 2);
+}
+
+/* Resumen como fichas pequeñas */
+.summary { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); justify-content: flex-end; }
+.summary span {
+  padding: calc(var(--u) * 1) calc(var(--u) * 2.5);
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.75) var(--paper-3);
+  font-size: calc(var(--u) * 3.6);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+@media (max-width: 700px) { .summary { justify-content: flex-start; } }
+
+/* BASTA alineado a la retícula de la fuente (1 pixel = 1/8 em): sombra limpia */
+.title-basta {
+  font-size: 48px;
+  letter-spacing: 0.125em !important;
+  text-shadow: 0 0.125em 0 var(--red-d), 0.125em 0.25em 0 var(--ink), 0 0.25em 0 var(--ink);
+  margin: 0 0 0.25em;
+}
+@media (max-width: 700px) { .title-basta { font-size: 40px; } }
+.title-basta { font-weight: 400; text-shadow: 0.125em 0.125em 0 var(--red-d), 0.25em 0.25em 0 var(--ink); }
+
+/* BASTA como etiqueta: letras crema sobre placa roja con borde pixel */
+.title-basta {
+  --u: 4px;
+  display: inline-block;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.125em !important;
+  color: var(--cream);
+  text-shadow: none;
+  background: var(--red);
+  padding: 10px 10px 10px 15px;
+  margin: var(--u) var(--u) calc(var(--u) * 2.5);
+  box-shadow:
+    0 calc(var(--u) * -1) 0 0 var(--ink),
+    0 var(--u) 0 0 var(--ink),
+    calc(var(--u) * -1) 0 0 0 var(--ink),
+    var(--u) 0 0 0 var(--ink),
+    inset 0 calc(var(--u) * -1) 0 0 var(--red-d),
+    inset 0 var(--u) 0 0 #e8826d,
+    0 calc(var(--u) * 2) 0 0 var(--ink);
+}
+@media (max-width: 700px) { .title-basta { --u: 3px; font-size: 32px; padding: 8px 8px 8px 12px; } }
+
+/* BASTA: simple, más pequeño y centrado; resumen centrado debajo */
+.title-basta {
+  display: block;
+  font-size: 32px;
+  color: var(--red);
+  background: none;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+  letter-spacing: 0.125em !important;
+  margin-right: -0.125em;
+}
+.title-row { flex-direction: column; align-items: center; gap: calc(var(--u) * 3); }
+.title-row .summary { justify-content: center; }
+@media (max-width: 700px) { .title-basta { font-size: 28px; } }
+.simple .players.compact { justify-content: center; }
+
+/* =========================================================================
+   Encabezado del juego, jugadores y resumen de ajustes
+   ========================================================================= */
+.game-head { display: flex; align-items: center; gap: calc(var(--u) * 3); }
+.game-head .spr { flex: none; }
+.game-head p { margin: var(--u) 0 0; }
+.game-title { margin: 0; font-size: calc(var(--u) * 7); font-weight: 700; color: var(--red); line-height: 1; }
+
+.lobby-players { display: grid; gap: calc(var(--u) * 2.5); }
+.lobby-players h4 { margin: 0; font-size: calc(var(--u) * 4.5); font-weight: 700; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 26), 1fr)); gap: calc(var(--u) * 2.5); }
+.pcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.5);
+  min-height: calc(var(--u) * 30);
+  padding: calc(var(--u) * 3) calc(var(--u) * 2);
+  background: var(--cream);
+  box-shadow: inset 0 0 0 var(--u) var(--paper-3);
+  text-align: center;
+}
+.pcard.me { box-shadow: inset 0 0 0 var(--u) var(--yellow-d); background: #fff3cf; }
+.pcard.off { opacity: 0.55; }
+.pname { font-weight: 700; font-size: calc(var(--u) * 4); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pname small { font-weight: 400; color: var(--ink-3); font-size: calc(var(--u) * 3.4); }
+.ptag { font-size: calc(var(--u) * 3.2); padding: calc(var(--u) * 0.5) calc(var(--u) * 2); background: var(--yellow); color: var(--ink); }
+.ptag.off { background: var(--paper-3); }
+.pcard.empty { background: transparent; box-shadow: none; outline: var(--u) dashed var(--paper-3); outline-offset: calc(var(--u) * -1); color: var(--ink-3); font-size: calc(var(--u) * 3.6); }
+
+/* Resumen dentro de la fila de Ajustes */
+.fold summary { justify-content: flex-start; }
+.fold-sum { margin-left: auto; font-weight: 400; font-size: calc(var(--u) * 3.6); color: var(--ink-3); text-align: right; }
+@media (max-width: 700px) {
+  .pgrid { grid-template-columns: repeat(2, 1fr); }
+  .pcard { min-height: calc(var(--u) * 28); }
+  .fold summary { flex-wrap: wrap; }
+}
+.pgrid { grid-template-columns: repeat(4, 1fr); }
+.pcard { justify-content: flex-start; }
+.pcard .ptag:only-of-type, .pcard .pname { margin-top: 0; }
+.pcard:not(.empty)::after { content: ''; flex: 1; }
+.pcard.empty { justify-content: center; }
+@media (max-width: 700px) { .pgrid { grid-template-columns: repeat(2, 1fr); } }
+
+/* Sin franja de color a la izquierda: "tu respuesta" se marca con un fondo suave */
+.ans.mine { box-shadow: none; background: #fff3cf; }
+.ans.mine.rejected { background: #f6d5cc; }
+
+/* Puntos y voto: misma caja, mismo tamaño */
+.ans .pts, .ans .vote {
+  box-sizing: border-box;
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 8);
+  margin: var(--u);
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  font-size: calc(var(--u) * 3.6);
+  line-height: 1;
+}
+.ans .vote .spr { width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
+.ans .vote:disabled { visibility: hidden; }
+
+/* Botones de la barra de revisión: misma altura y mismo ancho */
+.ready-dock .row .btn {
+  height: calc(var(--u) * 11);
+  min-width: calc(var(--u) * 40);
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: calc(var(--u) * 4.5);
+  justify-content: center;
+}
+@media (max-width: 700px) {
+  .ready-dock .row { width: 100%; }
+  .ready-dock .row .btn { flex: 1; min-width: 0; }
+}

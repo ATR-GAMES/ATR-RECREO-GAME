@@ -9,7 +9,7 @@ export function mount(el) {
       </div>
       <div class="box shadow stack">
         <div class="row nowrap">${spr('robot', 4, 'bob')}<h3>Casi listo</h3></div>
-        <p>Para que la banda juegue en tiempo real, Recreo usa Firebase (plan gratis, sin tarjeta).</p>
+        <p>Para jugar en tiempo real, Recreo usa Firebase (plan gratis, sin tarjeta).</p>
         <ol class="small" style="margin:0;padding-left:calc(var(--u)*6);display:grid;gap:calc(var(--u)*2)">
           <li>Crea un proyecto en <b>console.firebase.google.com</b>.</li>
           <li>Activa <b>Authentication → Anónimo</b>.</li>

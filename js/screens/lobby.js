@@ -22,7 +22,7 @@ export function inviteCard() {
   return `
     <div class="box shadow stack">
       <div class="row between">
-        <h3>La banda</h3>
+        <h3>Jugadores</h3>
         <span class="small muted" data-count></span>
       </div>
       <div class="players" data-players></div>
@@ -47,7 +47,7 @@ export function wireInvite(el, api) {
       document.execCommand('copy');
     }
     sfx.pop();
-    toast('¡Enlace copiado! Mándaselo a la banda');
+    toast('¡Enlace copiado! Mándaselo a tus amigos');
   });
   const share = el.querySelector('[data-share]');
   if (share && navigator.share) {
@@ -101,10 +101,11 @@ export function mount(el, api) {
 export function update(api) {
   const el = document.getElementById('screen');
   const s = api.state;
-  // Mientras Basta sea el único juego, el anfitrión entra directo a él.
+  // Mientras Basta sea el único juego, el anfitrión entra directo a él
+  // (por si la sala se creó sin juego o alguien cerró el juego).
   if (api.isHost() && !s.gameId && !update.asked) {
     update.asked = true;
-    api.selectGame('basta');
+    setTimeout(() => api.state && !api.state.gameId && api.isHost() && api.selectGame('basta'), 1500);
   }
   const host = playerById(s, s.hostId);
   updateInvite(el, api);

@@ -170,9 +170,12 @@ function renderTopbar() {
   const s = api.state;
   const sound = `<button class="btn small icon" data-mute aria-label="${sfx.muted ? 'Activar sonido' : 'Silenciar'}" title="Sonido">${spr(sfx.muted ? 'mudo' : 'bocina', 2)}</button>`;
   const html = s
-    ? `<span class="brand">RECREO</span>
+    ? `<span class="brand logo">RECREO</span>
        <div class="row nowrap gap-s">
-         <div class="box tight code-chip" title="Código de la sala"><span class="small">Sala</span><b>${esc(s.code)}</b></div>
+         <button class="btn code-chip" data-copy-code title="Toca para copiar el enlace de invitación">
+           <span class="k">Código<span class="k-long"> de sala</span></span>
+           <b>${esc(s.code)}</b>
+         </button>
          ${sound}
          <button class="btn small red" data-leave>Salir</button>
        </div>`
@@ -181,8 +184,15 @@ function renderTopbar() {
 }
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-mute],[data-leave]');
+  const t = e.target.closest('[data-mute],[data-leave],[data-copy-code]');
   if (!t) return;
+  if (t.hasAttribute('data-copy-code')) {
+    const link = api.inviteLink();
+    (navigator.clipboard?.writeText(link) || Promise.reject()).catch(() => prompt('Copia este enlace:', link));
+    sfx.pop();
+    toast(`Enlace de la sala ${api.state.code} copiado. Mándaselo a tus amigos`);
+    return;
+  }
   if (t.hasAttribute('data-mute')) {
     sfx.toggle();
     renderTopbar();
