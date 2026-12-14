@@ -1,6 +1,6 @@
 import { spr } from '../pixel.js';
 import { sfx } from '../sfx.js';
-import { esc, patch, pfp, playerById, toast, chatSection, wireChat, updateChat } from '../ui.js';
+import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js';
 
 export function playersList(api) {
   const s = api.state;
@@ -66,31 +66,40 @@ export function updateInvite(el, api) {
 }
 
 const GAMES = [
-  { id: 'basta', name: 'Basta', desc: 'Una letra, muchas categorías. ¡El más rápido grita Basta!', art: ['hoja', 'lapiz'], color: '' },
+  { id: 'basta', name: 'Basta', icon: 'hoja', desc: 'Sale una letra y escribes una palabra por categoría.', players: '1 a 16 jugadores' },
+  { id: 'ocho', name: 'Ocho Loco', icon: 'cartas', desc: 'Juega cartas del mismo color o número y quédate sin cartas.', players: '2 a 4 jugadores' },
 ];
 
 export function mount(el, api) {
   el.innerHTML = `
-    <div class="cols side">
-      <div class="stack">
-        <div class="box shadow stack">
-          <div class="row between">
-            <h2>Elige un juego</h2>
+    <div class="simple">
+      <div class="box stack">
+        <header class="game-head">
+          <div>
+            <h2 class="game-title">Elige un juego</h2>
+            <p class="small muted" data-hint></p>
           </div>
-          <p class="small muted" data-hint></p>
-          <div class="carts" data-carts></div>
+        </header>
+
+        <div class="game-pick" data-games></div>
+
+        <section class="lobby-players">
+          <div class="set-head"><h4>Jugadores</h4><span class="muted small" data-pcount></span></div>
+          <div class="pgrid" data-pgrid></div>
+        </section>
+
+        <div class="row nowrap">
+          <input class="field small grow" data-link readonly aria-label="Enlace de invitación">
+          <button class="btn yellow small" data-copy>Copiar enlace</button>
         </div>
-        ${chatSection()}
       </div>
-      ${inviteCard()}
     </div>`;
   wireInvite(el, api);
-  wireChat(el, api);
   el.addEventListener('click', (e) => {
     const c = e.target.closest('[data-game]');
-    if (!c || c.disabled) return;
+    if (!c) return;
     if (!api.isHost()) {
-      toast('Sólo quien tiene la corona elige el juego');
+      toast('Sólo el anfitrión elige el juego');
       return;
     }
     sfx.land();
@@ -101,44 +110,23 @@ export function mount(el, api) {
 export function update(api) {
   const el = document.getElementById('screen');
   const s = api.state;
-  // Mientras Basta sea el único juego, el anfitrión entra directo a él
-  // (por si la sala se creó sin juego o alguien cerró el juego).
-  if (api.isHost() && !s.gameId && !update.asked) {
-    update.asked = true;
-    setTimeout(() => api.state && !api.state.gameId && api.isHost() && api.selectGame('basta'), 1500);
-  }
   const host = playerById(s, s.hostId);
   updateInvite(el, api);
-  updateChat(el, s);
+  patch(el.querySelector('[data-pcount]'), onlineLabel(s));
+  patch(el.querySelector('[data-pgrid]'), playerCards(s));
   patch(
     el.querySelector('[data-hint]'),
-    api.isHost()
-      ? 'Tú tienes la corona: escoge a qué juegan.'
-      : `Esperando a que <b>${esc(host.name)}</b> escoja el juego…`,
+    api.isHost() ? 'Toca un juego para empezar.' : `Esperando a que <b>${esc(host.name)}</b> elija el juego…`,
   );
   patch(
-    el.querySelector('[data-carts]'),
+    el.querySelector('[data-games]'),
     GAMES.map(
-      (g) => `<button class="cart ${g.color}" data-game="${g.id}" ${api.isHost() ? '' : 'aria-disabled="true"'}>
-        <div class="notch"></div>
-        <div class="label">
-          <div class="row center gap-s">${g.art.map((a) => spr(a, 3)).join('')}</div>
-          <h3>${g.name}</h3>
-          <p>${g.desc}</p>
-        </div>
+      (g) => `<button class="game-card" data-game="${g.id}" ${api.isHost() ? '' : 'aria-disabled="true"'}>
+        ${spr(g.icon, 4)}
+        <span class="gname">${g.name}</span>
+        <span class="gdesc">${g.desc}</span>
+        <span class="gmeta">${g.players}</span>
       </button>`,
-    ).join('') +
-      [1, 2]
-        .map(
-          () => `<button class="cart locked" disabled>
-        <div class="notch"></div>
-        <div class="label">
-          ${spr('candado', 3)}
-          <h3>???</h3>
-          <p>Próximamente</p>
-        </div>
-      </button>`,
-        )
-        .join(''),
+    ).join(''),
   );
 }

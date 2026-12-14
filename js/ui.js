@@ -80,3 +80,25 @@ export function updateChat(root, state) {
     log._scrolled = true;
   }
 }
+
+// Tarjetas de jugadores de la sala (anfitrión primero), con lugares vacíos para invitar.
+export function playerCards(s, { min = 4 } = {}) {
+  const ps = s.players.slice().sort((a, b) => (b.id === s.hostId) - (a.id === s.hostId) || (a.joinedAt || 0) - (b.joinedAt || 0));
+  const empty = Math.max(0, min - ps.length);
+  return (
+    ps
+      .map(
+        (p) => `<div class="pcard ${p.id === s.me ? 'me' : ''} ${p.online ? '' : 'off'}">
+          ${spr(p.avatar, 4)}
+          <span class="pname">${esc(p.name)}${p.id === s.me ? ' <small>(tú)</small>' : ''}</span>
+          ${p.id === s.hostId ? '<span class="ptag">Anfitrión</span>' : p.online ? '' : '<span class="ptag off">Desconectado</span>'}
+        </div>`,
+      )
+      .join('') + '<div class="pcard empty"><span>Invita a alguien</span></div>'.repeat(empty)
+  );
+}
+
+export function onlineLabel(s) {
+  const on = s.players.filter((p) => p.online).length;
+  return `${on} conectad${on === 1 ? 'o' : 'os'}`;
+}

@@ -1,6 +1,6 @@
 import { spr, confetti } from '../pixel.js';
 import { sfx } from '../sfx.js';
-import { esc, patch, pfp, playerById, toast } from '../ui.js';
+import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js';
 import { inviteCard, wireInvite, updateInvite } from './lobby.js';
 
 // ---------------------------------------------------------------------------
@@ -193,6 +193,7 @@ views.setup = {
         sfx.land();
         api.game('start');
       }
+      if (t.closest('[data-change]')) api.closeGame();
     });
   },
 
@@ -207,22 +208,8 @@ views.setup = {
     const time = st.timeLimit ? `${st.timeLimit / 60 >= 1 && st.timeLimit % 60 === 0 ? st.timeLimit / 60 + ' min' : fmt(st.timeLimit * 1000)} por ronda` : 'sin límite';
     patch(el.querySelector('[data-summary]'), `${st.rounds} rondas · ${st.categories.length} categorías · ${time}`);
 
-    const ps = s.players.slice().sort((a, b) => (b.id === s.hostId) - (a.id === s.hostId) || (a.joinedAt || 0) - (b.joinedAt || 0));
-    const on = ps.filter((p) => p.online).length;
-    patch(el.querySelector('[data-pcount]'), `${on} conectad${on === 1 ? 'o' : 'os'}`);
-    const empty = Math.max(0, 4 - ps.length);
-    patch(
-      el.querySelector('[data-pgrid]'),
-      ps
-        .map(
-          (p) => `<div class="pcard ${p.id === s.me ? 'me' : ''} ${p.online ? '' : 'off'}">
-            ${spr(p.avatar, 4)}
-            <span class="pname">${esc(p.name)}${p.id === s.me ? ' <small>(tú)</small>' : ''}</span>
-            ${p.id === s.hostId ? '<span class="ptag">Anfitrión</span>' : p.online ? '' : '<span class="ptag off">Desconectado</span>'}
-          </div>`,
-        )
-        .join('') + '<div class="pcard empty"><span>Invita a alguien</span></div>'.repeat(empty),
-    );
+    patch(el.querySelector('[data-pcount]'), onlineLabel(s));
+    patch(el.querySelector('[data-pgrid]'), playerCards(s));
 
     patch(
       el.querySelector('[data-cats]'),
@@ -256,7 +243,8 @@ views.setup = {
       el.querySelector('[data-start]'),
       host
         ? `<button class="btn green big block" data-go>¡A jugar!</button>
-           ${online < 2 ? '<p class="small muted center">Manda el enlace a tus amigos. También puedes empezar solo para probar.</p>' : ''}`
+           ${online < 2 ? '<p class="small muted center">Manda el enlace a tus amigos. También puedes empezar solo para probar.</p>' : ''}
+           <button class="link-btn" data-change>Cambiar de juego</button>`
         : `<p class="center">Esperando a que <b>${esc(playerById(s, s.hostId).name)}</b> empiece…</p>`,
     );
   },
@@ -735,6 +723,7 @@ views.final = {
         </div>
       </div>`;
     el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-change]')) api.closeGame();
       if (e.target.closest('[data-again]')) api.game('setup');
     });
     sfx.fanfare();
@@ -747,7 +736,7 @@ views.final = {
     patch(
       el.querySelector('[data-actions]'),
       api.isHost()
-        ? `<button class="btn green big block" data-again>Otra partida</button>`
+        ? `<button class="btn green big block" data-again>Otra partida</button><button class="link-btn" data-change>Cambiar de juego</button>`
         : `<p class="small center muted">${esc(playerById(s, s.hostId).name)} decide qué sigue…</p>`,
     );
   },

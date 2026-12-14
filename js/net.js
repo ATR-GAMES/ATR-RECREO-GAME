@@ -30,8 +30,9 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { Basta } from './games/basta-engine.js';
+import { Ocho } from './games/ocho-engine.js';
 
-const GAMES = { basta: Basta };
+const GAMES = { basta: Basta, ocho: Ocho };
 const AVATARS = ['gato', 'rana', 'hongo', 'fantasma', 'ajolote', 'robot', 'calaverita', 'pollito'];
 const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 const HOST_GRACE_MS = 8000;
@@ -84,10 +85,7 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
       const res = await runTransaction(ref(db, `rooms/${code}/meta`), (cur) => (cur ? undefined : { createdAt: now(), hostId: profile.pid }));
       if (res.committed) {
         set(ref(db, `roomIndex/${code}`), now()).catch(() => {});
-        const joined = await join(code, profile);
-        // Por ahora Basta es el único juego: la sala abre directo en él.
-        if (joined.ok) action('selectGame', 'basta');
-        return joined;
+        return join(code, profile);
       }
     }
     return { ok: false, error: 'No se pudo crear la sala, intenta otra vez.' };
@@ -106,7 +104,7 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
     session = {
       code,
       profile: { ...profile },
-      data: { meta: metaSnap.val(), players, chat: {}, game: null },
+      data: { meta: metaSnap.val(), players, chat: {}, game: null, mine: null },
       unsubs: [],
       host: null,
     };
@@ -151,6 +149,7 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
     on(R('players'), 'players');
     on(query(R('chat'), limitToLast(30)), 'chat');
     on(R('game'), 'game');
+    on(R(`hands/${s.profile.pid}`), 'mine');
     const iv = setInterval(checkHost, 3000);
     s.unsubs.push(() => clearInterval(iv));
   }
@@ -207,8 +206,17 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
     let game = null;
     const gameId = d.game?.gameId || null;
     if (gameId && GAMES[gameId]) {
-      const eng = new GAMES[gameId](roomStub()).hydrate(d.game.state ? JSON.parse(d.game.state) : null);
-      game = eng.view(session.profile.pid);
+      const G = GAMES[gameId];
+      const pub = d.game.state ? JSON.parse(d.game.state) : null;
+      if (G.secret) {
+        let mine = null;
+        try {
+          mine = d.mine ? JSON.parse(d.mine) : null;
+        } catch {}
+        game = G.clientView(pub, mine, session.profile.pid);
+      } else {
+        game = new G(roomStub()).hydrate(pub).view(session.profile.pid);
+      }
     }
     onState({
       code: session.code,
@@ -249,7 +257,9 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
     // llamar checkHost(), ya hay anfitrión y no se crea un segundo motor (dos letras).
     const runner = new HostRunner();
     session.host = runner;
-    runner.listen();
+    runner.init().then(() => {
+      if (session?.host === runner && !runner.stopped) runner.listen();
+    });
   }
   function stopHost() {
     session?.host?.stop();
@@ -268,13 +278,31 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
         broadcast: () => this.persist(),
         onNewRound: () => remove(R('drafts')),
       };
-      const g = session.data.game;
-      this.gameId = g?.gameId || null;
+      this.gameId = null;
       this.engine = null;
-      if (this.gameId && GAMES[this.gameId]) {
-        this.engine = new GAMES[this.gameId](this.room).hydrate(g.state ? JSON.parse(g.state) : null);
-        this.engine.resume();
-      }
+      this.sentHands = {};
+    }
+
+    // Carga la partida en curso. Los juegos con cartas ocultas guardan todo en la
+    // bóveda (sólo la lee el anfitrión); los demás, en el estado público.
+    async init() {
+      const g = session.data.game;
+      const id = g?.gameId;
+      if (!id || !GAMES[id]) return;
+      const G = GAMES[id];
+      let data = null;
+      try {
+        if (G.secret) {
+          const v = await get(R('vault'));
+          data = v.exists() ? JSON.parse(v.val()) : null;
+        } else {
+          data = g.state ? JSON.parse(g.state) : null;
+        }
+      } catch {}
+      if (this.stopped) return;
+      this.gameId = id;
+      this.engine = new G(this.room).hydrate(data);
+      this.engine.resume();
     }
 
     listen() {
@@ -325,24 +353,34 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
       }
       const g = this.engine;
       if (!g) return;
-      const map = {
+      // Acciones comunes a todos los juegos.
+      const common = {
         settings: () => g.updateSettings(pid, payload),
         start: () => g.start(pid),
+        setup: () => g.backToSetup(pid),
+      };
+      // Acciones propias de Basta.
+      const basta = {
         basta: () => g.shout(pid, payload),
         vote: () => g.vote(pid, payload?.cat, payload?.target),
         ready: () => g.markReady(pid),
         force: () => g.forceScore(pid),
         next: () => g.next(pid),
-        setup: () => g.backToSetup(pid),
       };
-      if (!map[action]) return;
-      map[action]();
+      if (common[action]) common[action]();
+      else if (g.act) g.act(pid, action, payload);
+      else if (basta[action]) basta[action]();
+      else return;
       this.persist();
     }
 
     // Si alguien se desconecta durante la revisión y era el único que faltaba, se califica.
     onPresence() {
       const g = this.engine;
+      if (g?.onPresence) {
+        if (g.onPresence()) this.persist();
+        return;
+      }
       if (!g || g.phase !== 'review') return;
       const waiting = g.roster.filter((id) => this.room.isConnected(id) && !g.ready.has(id));
       if (waiting.length === 0 && this.room.connectedIds().length > 0) {
@@ -360,11 +398,40 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
     }
 
     persist() {
-      if (session !== this.s) return;
-      set(R('game'), this.engine ? { gameId: this.gameId, state: JSON.stringify(this.engine.serialize()) } : null);
+      if (session !== this.s || this.stopped) return;
+      const e = this.engine;
+      const G = e && GAMES[this.gameId];
+      if (!G || !G.secret) {
+        const up = { game: e ? { gameId: this.gameId, state: JSON.stringify(e.serialize()) } : null };
+        if (this.hadSecret) {
+          up.vault = null;
+          up.hands = null;
+          this.hadSecret = false;
+          this.sentHands = {};
+        }
+        update(R(), up).catch((err) => console.error('Guardar partida:', err?.code || err));
+        return;
+      }
+      // Juego con cartas ocultas: estado público + bóveda + la mano de cada quien.
+      this.hadSecret = true;
+      const up = {
+        game: { gameId: this.gameId, state: JSON.stringify(e.publicState()) },
+        vault: JSON.stringify(e.serialize()),
+      };
+      const ids = new Set([...Object.keys(this.sentHands), ...(e.roster || [])]);
+      for (const id of ids) {
+        const h = (e.roster || []).includes(id) ? JSON.stringify(e.privateFor(id)) : null;
+        if (this.sentHands[id] !== h) {
+          up[`hands/${id}`] = h;
+          if (h == null) delete this.sentHands[id];
+          else this.sentHands[id] = h;
+        }
+      }
+      update(R(), up).catch((err) => console.error('Guardar partida:', err?.code || err));
     }
 
     stop() {
+      this.stopped = true;
       clearTimeout(this.pending);
       this.engine?.clearTimer();
       this.unsubs.forEach((u) => u());

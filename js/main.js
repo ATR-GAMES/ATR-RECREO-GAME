@@ -5,6 +5,7 @@ import { createNet, isConfigured } from './net.js';
 import * as Home from './screens/home.js';
 import * as Lobby from './screens/lobby.js';
 import * as Basta from './screens/basta.js';
+import * as Ocho from './screens/ocho.js';
 import * as Setup from './screens/setup-firebase.js';
 
 startScene(document.getElementById('bg'));
@@ -156,6 +157,7 @@ function pick() {
   const s = api.state;
   if (!s) return api.joining ? { key: 'loading', screen: Loading } : { key: 'home', screen: Home };
   if (s.gameId === 'basta' && s.game) return { key: Basta.key(api), screen: Basta };
+  if (s.gameId === 'ocho' && s.game) return { key: Ocho.key(api), screen: Ocho };
   return { key: 'lobby', screen: Lobby };
 }
 
