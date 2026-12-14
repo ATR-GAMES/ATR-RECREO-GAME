@@ -101,6 +101,11 @@ export function mount(el, api) {
 export function update(api) {
   const el = document.getElementById('screen');
   const s = api.state;
+  // Mientras Basta sea el único juego, el anfitrión entra directo a él.
+  if (api.isHost() && !s.gameId && !update.asked) {
+    update.asked = true;
+    api.selectGame('basta');
+  }
   const host = playerById(s, s.hostId);
   updateInvite(el, api);
   updateChat(el, s);

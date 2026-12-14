@@ -84,7 +84,10 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
       const res = await runTransaction(ref(db, `rooms/${code}/meta`), (cur) => (cur ? undefined : { createdAt: now(), hostId: profile.pid }));
       if (res.committed) {
         set(ref(db, `roomIndex/${code}`), now()).catch(() => {});
-        return join(code, profile);
+        const joined = await join(code, profile);
+        // Por ahora Basta es el único juego: la sala abre directo en él.
+        if (joined.ok) action('selectGame', 'basta');
+        return joined;
       }
     }
     return { ok: false, error: 'No se pudo crear la sala, intenta otra vez.' };

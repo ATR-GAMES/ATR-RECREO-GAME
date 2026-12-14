@@ -15,7 +15,7 @@ export const DEFAULT_CATEGORIES = [
 export const ALPHABET = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
 const DEFAULT_EXCLUDED = ['K', 'Ñ', 'Q', 'W', 'X', 'Y'];
 
-const SPIN_MS = 3400;
+const SPIN_MS = 1800;
 const LOCK_GRACE_MS = 900;
 
 export function defaultSettings() {

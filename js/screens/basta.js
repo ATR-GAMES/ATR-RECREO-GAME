@@ -1,6 +1,6 @@
 import { spr, confetti } from '../pixel.js';
 import { sfx } from '../sfx.js';
-import { esc, patch, pfp, playerById, toast, chatSection, wireChat, updateChat } from '../ui.js';
+import { esc, patch, pfp, playerById, toast } from '../ui.js';
 import { inviteCard, wireInvite, updateInvite } from './lobby.js';
 
 // ---------------------------------------------------------------------------
@@ -88,61 +88,59 @@ const PRESETS = {
 views.setup = {
   mount(el, api) {
     el.innerHTML = `
-      <div class="cols side">
-        <div class="stack">
-          <div class="box plum shadow">
-            <div class="row nowrap" style="gap:calc(var(--u)*4)">
-              ${spr('hoja', 4, 'bob')}
-              <div class="grow">
-                <h2 style="color:var(--yellow);font-size:calc(var(--u)*10)">BASTA</h2>
-                <p class="small">El juego de la libreta, ahora a distancia.</p>
-              </div>
-            </div>
-            <ol class="small" style="margin:calc(var(--u)*4) 0 0;padding-left:calc(var(--u)*6);display:grid;gap:calc(var(--u)*1.5)">
-              <li>Sale una letra al azar.</li>
-              <li>Escribe una palabra con esa letra en cada categoría.</li>
-              <li>Cuando llenes todo, <b style="color:var(--yellow)">¡grita BASTA!</b> Los demás tienen unos segundos para terminar.</li>
-              <li>Se revisa entre todos: <b>100</b> si nadie más la puso, <b>50</b> si se repite, <b>0</b> si no vale.</li>
-            </ol>
+      <div class="simple">
+        <div class="box stack">
+          <div class="row between">
+            <h2 class="title-basta">BASTA</h2>
+            <span class="small muted" data-summary></span>
           </div>
 
-          <div class="box shadow stack">
-            <div class="row between"><h3>Reglas de la casa</h3><span class="small muted" data-who-edits></span></div>
+          <div class="players compact" data-players></div>
 
-            <div>
-              <span class="lbl">Categorías</span>
-              <div class="chips" data-cats></div>
-              <form class="row nowrap" data-add-cat style="margin-top:calc(var(--u)*3)" autocomplete="off">
-                <input class="field grow" name="c" maxlength="24" placeholder="Nueva categoría…" aria-label="Nueva categoría">
-                <button class="btn teal small" type="submit">Agregar</button>
-              </form>
-              <div class="row gap-s" data-presets style="margin-top:calc(var(--u)*2)">
-                <span class="tiny muted display">Listas:</span>
-                ${Object.keys(PRESETS).map((k) => `<button class="btn small" data-preset="${esc(k)}">${esc(k)}</button>`).join('')}
+          <div class="row nowrap">
+            <input class="field small grow" data-link readonly aria-label="Enlace de invitación">
+            <button class="btn yellow small" data-copy>Copiar enlace</button>
+          </div>
+
+          <div data-start></div>
+
+          <details class="fold" data-settings>
+            <summary>Ajustes</summary>
+            <div class="stack fold-body">
+              <div>
+                <span class="lbl">Categorías</span>
+                <div class="chips" data-cats></div>
+                <form class="row nowrap" data-add-cat style="margin-top:calc(var(--u)*3)" autocomplete="off">
+                  <input class="field grow" name="c" maxlength="24" placeholder="Nueva categoría…" aria-label="Nueva categoría">
+                  <button class="btn small" type="submit">Agregar</button>
+                </form>
+                <div class="row gap-s" data-presets style="margin-top:calc(var(--u)*2)">
+                  <span class="tiny muted display">Listas:</span>
+                  ${Object.keys(PRESETS).map((k) => `<button class="btn small" data-preset="${esc(k)}">${esc(k)}</button>`).join('')}
+                </div>
               </div>
-            </div>
-
-            <div class="cols c2" style="gap:calc(var(--u)*4)">
               <div><span class="lbl">Rondas</span><div class="seg" data-seg="rounds"></div></div>
               <div><span class="lbl">Tiempo por ronda</span><div class="seg" data-seg="timeLimit"></div></div>
+              <div><span class="lbl">Segundos para terminar después del ¡Basta!</span><div class="seg" data-seg="stopSeconds"></div></div>
+              <div>
+                <span class="lbl">Letras <span class="muted" style="font-weight:400">(toca para quitar o poner)</span></span>
+                <div class="letters" data-letters></div>
+              </div>
             </div>
-            <div><span class="lbl">Segundos de gracia después del ¡Basta!</span><div class="seg" data-seg="stopSeconds"></div></div>
+          </details>
 
-            <div>
-              <span class="lbl">Letras en la tómbola <span class="muted" style="font-weight:400">(toca para quitar o poner)</span></span>
-              <div class="letters" data-letters></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="stack">
-          <div class="box shadow stack center" data-start></div>
-          ${inviteCard()}
-          ${chatSection()}
+          <details class="fold">
+            <summary>¿Cómo se juega?</summary>
+            <ol class="small fold-body rules">
+              <li>Sale una letra al azar.</li>
+              <li>Escribe una palabra con esa letra en cada categoría.</li>
+              <li>Cuando llenes todo, presiona <b>¡BASTA!</b> Los demás tienen unos segundos para terminar.</li>
+              <li>Se revisa entre todos: <b>100</b> si nadie más la puso, <b>50</b> si se repite, <b>0</b> si no vale.</li>
+            </ol>
+          </details>
         </div>
       </div>`;
     wireInvite(el, api);
-    wireChat(el, api);
 
     const send = (patchObj) => {
       sfx.click();
@@ -184,7 +182,6 @@ views.setup = {
         sfx.land();
         api.game('start');
       }
-      if (t.closest('[data-change]')) api.closeGame();
     });
   },
 
@@ -195,9 +192,10 @@ views.setup = {
     const host = api.isHost();
     const st = g.settings;
     updateInvite(el, api);
-    updateChat(el, s);
 
-    patch(el.querySelector('[data-who-edits]'), host ? 'Tú decides' : `Las decide ${esc(playerById(s, s.hostId).name)}`);
+    const time = st.timeLimit ? `${st.timeLimit / 60 >= 1 && st.timeLimit % 60 === 0 ? st.timeLimit / 60 + ' min' : fmt(st.timeLimit * 1000)} por ronda` : 'sin límite de tiempo';
+    patch(el.querySelector('[data-summary]'), `${st.rounds} rondas · ${st.categories.length} categorías · ${time}`);
+
     patch(
       el.querySelector('[data-cats]'),
       st.categories.map((c, i) => `<span class="chip">${esc(c)}${host ? `<button data-rm="${i}" aria-label="Quitar ${esc(c)}">x</button>` : ''}</span>`).join(''),
@@ -225,12 +223,9 @@ views.setup = {
     patch(
       el.querySelector('[data-start]'),
       host
-        ? `${spr('lapiz', 4, 'bob')}
-           <p>${online < 2 ? 'Puedes empezar solo para probar, pero es mejor con la banda.' : `¡Ya son ${online}! Cuando quieras.`}</p>
-           <button class="btn green big block" data-go>¡A jugar!</button>
-           <button class="btn small block" data-change>Cambiar de juego</button>`
-        : `${spr('reloj', 4, 'bob')}
-           <p>Esperando a que <b>${esc(playerById(s, s.hostId).name)}</b> arranque la partida…</p>`,
+        ? `<button class="btn green big block" data-go>¡A jugar!</button>
+           ${online < 2 ? '<p class="small muted center">Manda el enlace a tus amigos. También puedes empezar solo para probar.</p>' : ''}`
+        : `<p class="center">Esperando a que <b>${esc(playerById(s, s.hostId).name)}</b> empiece…</p>`,
     );
   },
 };
@@ -244,30 +239,20 @@ views.spin = {
     const g = api.state.game;
     el.innerHTML = `
       <div class="spin-stage">
-        <div class="outline-text display" style="font-size:calc(var(--u)*6)">${roundLabel(g)}</div>
-        <div class="box plum shadow" style="padding:calc(var(--u)*6)">
-          <div class="reel-lights" data-lights>${'<i></i>'.repeat(7)}</div>
-          <div class="reel" style="margin:calc(var(--u)*4) auto"><div class="letter-tile" data-tile><span>?</span></div></div>
-          <div class="reel-lights" data-lights>${'<i></i>'.repeat(7)}</div>
-        </div>
-        <div class="outline-text display" data-caption>Girando la tómbola…</div>
-        <div class="row center">${g.roster.map((id) => pfp(playerById(api.state, id).avatar, 3)).join('')}</div>
+        <div class="small muted-light display">${roundLabel(g)}</div>
+        <div class="letter-tile big" data-tile><span>?</span></div>
+        <div class="display cream" data-caption>Sacando letra…</div>
       </div>`;
 
     const tile = el.querySelector('[data-tile]');
     const span = tile.querySelector('span');
     const pool = g.alphabet.filter((l) => !g.settings.excluded.includes(l));
-    const lights = [...el.querySelectorAll('[data-lights] i')];
-    let step = 0;
-    let delay = 55;
     let last = '';
     const spinOnce = () => {
       const left = api.remaining(g.endsAt) ?? 0;
-      if (left <= 450) {
+      if (left <= 300) {
         span.textContent = g.letter;
-        tile.classList.add('landed');
-        lights.forEach((l) => l.classList.add('on'));
-        patch(el.querySelector('[data-caption]'), `¡Letra <span style="color:var(--yellow)">${g.letter}</span>!`);
+        patch(el.querySelector('[data-caption]'), `Letra <span style="color:var(--yellow)">${g.letter}</span>`);
         sfx.land();
         return;
       }
@@ -276,11 +261,7 @@ views.spin = {
       while (l === last && pool.length > 1);
       last = l;
       span.textContent = l;
-      sfx.reel();
-      lights.forEach((li, i) => li.classList.toggle('on', (i + step) % 2 === 0));
-      step++;
-      delay = left < 1400 ? Math.min(260, delay * 1.35) : delay;
-      after(delay, spinOnce);
+      after(110, spinOnce);
     };
     spinOnce();
   },
@@ -312,7 +293,7 @@ views.play = {
           <div class="timer" data-timer></div>
         </div>
 
-        <div class="box night tight"><div class="racers" data-racers></div></div>
+        <div class="racers" data-racers></div>
 
         <div class="stop-banner" data-banner></div>
 
@@ -333,8 +314,7 @@ views.play = {
                <div class="basta-dock"><button class="btn red basta-btn" data-basta disabled>¡BASTA!<small data-left></small></button></div>`
             : `<div class="box shadow center stack">${spr('reloj', 4)}<p>Llegaste a media ronda: esta te toca verla desde la banca. Entras en la siguiente.</p></div>`
         }
-      </div>
-      <div data-overlay></div>`;
+      </div>`;
 
     if (playing) {
       const form = el.querySelector('[data-sheet]');
@@ -443,8 +423,7 @@ views.play = {
           const p = playerById(s, id);
           const n = g.progress?.[id] || 0;
           const total = g.settings.categories.length;
-          return `<div class="racer">${pfp(p.avatar, 2)}<span class="nm">${esc(id === s.me ? 'Tú' : p.name)}</span>
-            <div class="bar ${n === total ? 'full' : ''}">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
+          return `<span class="racer ${n === total ? 'done' : ''}" title="${esc(p.name)}">${spr(p.avatar, 2)}<span>${esc(id === s.me ? 'Tú' : p.name)}</span><b>${n}/${total}</b></span>`;
         })
         .join(''),
     );
@@ -464,22 +443,12 @@ views.play = {
     const el = document.getElementById('screen');
     const who = g.bastaBy ? playerById(s, g.bastaBy) : null;
     const mine = g.bastaBy === s.me;
-    if (prev === 'writing' || prev === null) {
-      if (!mine) sfx.basta();
-      const ov = el.querySelector('[data-overlay]');
-      ov.innerHTML = `<div class="overlay"><div class="shout box shadow">
-          <div class="big">¡BASTA!</div>
-          <div class="row center" style="margin-top:calc(var(--u)*3)">
-            ${who ? `${pfp(who.avatar, 3)}<span class="display">${mine ? 'Lo gritaste tú' : `Lo gritó ${esc(who.name)}`}</span>` : `${spr('reloj', 3)}<span class="display">¡Se acabó el tiempo!</span>`}
-          </div></div></div>`;
-      el.querySelector('[data-play]').classList.add('shake');
-      after(1300, () => (ov.innerHTML = ''));
-    }
+    if ((prev === 'writing' || prev === null) && !mine) sfx.basta();
     patch(
       el.querySelector('[data-banner]'),
       `<div class="box plum shadow">
         <div class="row nowrap">${who ? pfp(who.avatar, 2) : spr('reloj', 2)}
-          <div><div class="display" style="color:var(--yellow)">¡BASTA!</div>
+          <div><div class="display" style="color:var(--yellow)">¡BASTA!${who && !mine ? ` <span class="small cream">de ${esc(who.name)}</span>` : ''}${!who ? ' <span class="small cream">se acabó el tiempo</span>' : ''}</div>
           <div class="small">${mine ? 'Los demás tienen unos segundos…' : '¡Rápido, termina lo que puedas!'}</div></div></div>
         <div class="count" data-count></div>
       </div>`,
@@ -527,13 +496,8 @@ views.review = {
           <div class="info">
             <div class="k">${roundLabel(g)}</div>
             <div class="v">¡A revisar!</div>
-            <p class="small" style="margin-top:var(--u)">¿Alguien se la sacó de la manga? Márcala con ${spr('tache', 1)}. Si la mayoría vota, no cuenta.</p>
+            <p class="small" style="margin-top:var(--u)">Toca ${spr('tache', 1)} en lo que no valga.</p>
           </div>
-        </div>
-        <div class="box tight legend">
-          <span><span class="pts">100</span> nadie más la puso</span>
-          <span><span class="pts p50">50</span> repetida</span>
-          <span><span class="pts p0">0</span> vacía o no vale</span>
         </div>
         <div class="review-grid" data-grid></div>
         <div class="ready-dock"><div class="box plum shadow" data-dock></div></div>
@@ -663,16 +627,14 @@ views.results = {
             </table>
           </div>
         </div>
-        <div class="cols side">
-          <div class="box shadow stack">
+        <div class="simple">
+          <div class="box stack">
             <h3>Tabla general</h3>
             <div class="standings">${standings(api)}</div>
             <div data-next></div>
           </div>
-          ${chatSection()}
         </div>
       </div>`;
-    wireChat(el, api);
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-nextround]')) {
         sfx.click();
@@ -688,7 +650,6 @@ views.results = {
   update(api) {
     const s = api.state;
     const el = document.getElementById('screen');
-    updateChat(el, s);
     patch(
       el.querySelector('[data-next]'),
       api.isHost()
@@ -723,7 +684,7 @@ views.final = {
             .map((id, i) =>
               id
                 ? `<div class="step ${cls[i]}">
-                    ${i === 1 ? spr('corona', 3, 'bob') : ''}
+                    ${i === 1 ? spr('corona', 3) : ''}
                     ${spr(playerById(s, id).avatar, i === 1 ? 5 : 4)}
                     <span class="nm">${esc(playerById(s, id).name)}</span>
                     <span class="pts-label">${g.totals[id]} pts</span>
@@ -733,35 +694,19 @@ views.final = {
             )
             .join('')}
         </div>
-        <div class="cols c2">
-          <div class="box shadow stack">
+        <div class="simple">
+          <div class="box stack">
             <h3>Tabla final</h3>
             <div class="standings">${standings(api, { showPlus: false })}</div>
             <div data-actions></div>
-          </div>
-          <div class="box shadow stack">
-            <h3>Ronda por ronda</h3>
-            <div class="table-wrap">
-              <table class="score-table">
-                <thead><tr><th>Quién</th>${g.history.map((h) => `<th>${h.letter}</th>`).join('')}<th class="tot">Total</th></tr></thead>
-                <tbody>${ids
-                  .map(
-                    (id) => `<tr><td><span class="who">${pfp(playerById(s, id).avatar, 2)}${esc(playerById(s, id).name)}</span></td>
-                      ${g.history.map((h) => `<td>${h.roundPoints[id] ?? '—'}</td>`).join('')}
-                      <td class="tot">${g.totals[id]}</td></tr>`,
-                  )
-                  .join('')}</tbody>
-              </table>
-            </div>
           </div>
         </div>
       </div>`;
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-again]')) api.game('setup');
-      if (e.target.closest('[data-change]')) api.closeGame();
     });
     sfx.fanfare();
-    confetti(5000);
+    confetti(2500);
   },
 
   update(api) {
@@ -770,7 +715,7 @@ views.final = {
     patch(
       el.querySelector('[data-actions]'),
       api.isHost()
-        ? `<button class="btn green big block" data-again>Otra partida</button><button class="btn small block" data-change>Cambiar de juego</button>`
+        ? `<button class="btn green big block" data-again>Otra partida</button>`
         : `<p class="small center muted">${esc(playerById(s, s.hostId).name)} decide qué sigue…</p>`,
     );
   },

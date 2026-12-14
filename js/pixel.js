@@ -65,7 +65,8 @@ function rng(seed) {
 
 export function startScene(canvas) {
   const ctx = canvas.getContext('2d');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Escena quieta, como una pintura: menos distracción mientras se juega.
+  const reduce = true;
   let W = 0;
   let H = 0;
   let scale = 4;
@@ -308,8 +309,8 @@ export function startScene(canvas) {
         ctx.fillRect(w.x - 1, w.y + 2, 4, 1);
       }
     }
-    // luciérnagas
-    for (const f of flies) {
+    // luciérnagas (desactivadas en la versión tranquila)
+    for (const f of []) {
       if (!reduce) {
         f.x += f.vx;
         f.y += f.vy;
@@ -332,7 +333,6 @@ export function startScene(canvas) {
       ctx.fillRect(Math.floor(f.x) - 1, Math.floor(f.y), 1, 1);
       ctx.fillRect(Math.floor(f.x) + 1, Math.floor(f.y), 1, 1);
     }
-    drawPapelPicado();
   }
 
   // Patrones del papel picado, recortados a mano: '#' papel, '.' hueco.

@@ -50,7 +50,6 @@ export function mount(el, api) {
                </div>`
         }
       </form>
-      <p class="center small outline-text" style="margin-top:calc(var(--u)*6)">Sin cuentas, sin anuncios. Sólo tú y tus amigos.</p>
     </section>`;
 
   const form = el.querySelector('[data-form]');

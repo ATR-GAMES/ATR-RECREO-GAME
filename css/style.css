@@ -114,7 +114,7 @@ body { overflow-x: hidden; }
   z-index: 1;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: calc(var(--u) * 22) calc(var(--u) * 4) calc(var(--u) * 10);
+  padding: calc(var(--u) * 8) calc(var(--u) * 4) calc(var(--u) * 10);
   padding-left: max(calc(var(--u) * 4), env(safe-area-inset-left));
   padding-right: max(calc(var(--u) * 4), env(safe-area-inset-right));
   max-width: 1180px;
@@ -941,7 +941,7 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 
 /* Ajustes finos para pantallas chicas */
 @media (max-width: 699px) {
-  #app { padding-top: calc(var(--u) * 21); }
+  #app { padding-top: calc(var(--u) * 6); }
   .logo { font-size: calc(var(--u) * 15); }
   .basta-btn { font-size: calc(var(--u) * 8) !important; width: 100%; }
   .letters { grid-template-columns: repeat(7, 1fr); }
@@ -950,3 +950,83 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
   .box { padding: calc(var(--u) * 4); }
 }
 .score-table td:first-child { position: sticky; left: 0; background: var(--cellbg); z-index: 1; }
+
+
+/* =========================================================================
+   Versión tranquila: menos movimiento, menos cajas, más directo.
+   ========================================================================= */
+
+/* Nada se mueve solo. Sólo quedan los cambios instantáneos (botón presionado). */
+*, *::before, *::after { animation: none !important; transition: none !important; }
+
+.box.shadow { filter: none; }
+.box { box-shadow:
+    0 calc(var(--u) * -1) 0 0 var(--line),
+    0 var(--u) 0 0 var(--line),
+    calc(var(--u) * -1) 0 0 0 var(--line),
+    var(--u) 0 0 0 var(--line),
+    inset 0 var(--u) 0 0 var(--hi); }
+
+.home-head { margin: calc(var(--u) * 4) 0 calc(var(--u) * 6); }
+.home-head .tag { margin-top: calc(var(--u) * 5); }
+
+/* Una sola columna centrada */
+.simple { max-width: 640px; margin: 0 auto; }
+.simple + .simple, .stack > .simple { margin-top: 0; }
+.title-basta { font-size: calc(var(--u) * 8); color: var(--red); }
+
+/* Jugadores como fichas en línea */
+.players.compact { flex-direction: row; flex-wrap: wrap; gap: calc(var(--u) * 2); }
+.players.compact .player { margin: 0; padding: var(--u) calc(var(--u) * 2.5) var(--u) var(--u); box-shadow: none; gap: calc(var(--u) * 1.5); }
+.players.compact .player .name { font-size: calc(var(--u) * 4); flex: none; max-width: calc(var(--u) * 30); }
+.players.compact .player .badge, .players.compact .player .dot { display: none; }
+.players.compact .pfp .crown { top: calc(var(--u) * -3); }
+
+/* Secciones plegables */
+.fold { border-top: var(--u) solid var(--paper-3); padding-top: calc(var(--u) * 3); }
+.fold summary {
+  cursor: pointer;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: calc(var(--u) * 3.8);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  user-select: none;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::before { content: '+'; display: inline-grid; place-items: center; width: calc(var(--u) * 5); height: calc(var(--u) * 5); background: var(--paper-2); box-shadow: 0 0 0 var(--u) var(--paper-4); }
+.fold[open] summary::before { content: '−'; }
+.fold-body { margin-top: calc(var(--u) * 4); }
+.rules { margin: calc(var(--u) * 4) 0 0; padding-left: calc(var(--u) * 6); display: grid; gap: calc(var(--u) * 1.5); }
+.letters { grid-template-columns: repeat(9, 1fr); }
+
+/* Tómbola simple */
+.spin-stage { padding: calc(var(--u) * 16) 0; gap: calc(var(--u) * 5); }
+.letter-tile.big { --s: calc(var(--u) * 40); }
+.muted-light { color: var(--paper-3); }
+
+/* Progreso de los demás: fichitas con número */
+.racers { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); }
+.racer {
+  display: inline-flex; align-items: center; gap: calc(var(--u) * 1.5);
+  min-width: 0; flex: none;
+  padding: var(--u) calc(var(--u) * 2.5) var(--u) var(--u);
+  background: rgba(29, 24, 48, 0.75);
+  color: var(--cream);
+  font-size: calc(var(--u) * 3.6);
+}
+.racer span { max-width: calc(var(--u) * 22); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.racer b { font-family: var(--display); font-weight: 700; color: var(--paper-3); }
+.racer.done b { color: var(--yellow); }
+
+/* Encabezado de ronda más ligero */
+.round-head { padding: calc(var(--u) * 3) calc(var(--u) * 4); }
+.round-head .letter-tile.sm { --s: calc(var(--u) * 14); }
+.round-head .info .v { font-size: calc(var(--u) * 6); }
+
+/* Revisión: tarjetas más ligeras */
+.rev-cat { padding: calc(var(--u) * 3.5); }
+.ans { box-shadow: none; margin-bottom: calc(var(--u) * 1.5); }
+.ans.mine { box-shadow: inset var(--u) 0 0 var(--yellow-d); }
