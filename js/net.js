@@ -19,7 +19,7 @@ import {
   push,
   remove,
   query,
-  orderByChild,
+  orderByValue,
   endAt,
   limitToLast,
   onValue,
@@ -45,7 +45,7 @@ export function isConfigured() {
 
 const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Anónimo';
 
-export function createNet({ onState, onConnection, onKicked }) {
+export function createNet({ onState, onConnection, onKicked, onUser }) {
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const auth = getAuth(app);
@@ -66,25 +66,32 @@ export function createNet({ onState, onConnection, onKicked }) {
     onAuthStateChanged(auth, (u) => u && resolve(u));
     signInAnonymously(auth).catch(reject);
   });
-  authReady.catch((e) => console.error('Firebase auth:', e?.code || e));
+  authReady.then((u) => onUser?.(u.uid)).catch((e) => console.error('Firebase auth:', e?.code || e));
+
+  // Tu identidad en la sala es el uid anónimo que da Firebase: las reglas de la base
+  // de datos lo verifican, así nadie puede escribir haciéndose pasar por otro.
+  const withUid = async (profile) => ({ ...profile, pid: (await authReady).uid });
 
   const R = (path = '') => ref(db, `rooms/${session.code}${path ? '/' + path : ''}`);
 
   // ------------------------------------------------------------------ salas
 
   async function create(profile) {
-    await authReady;
+    profile = await withUid(profile);
     cleanupOldRooms();
     for (let tries = 0; tries < 10; tries++) {
       const code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
       const res = await runTransaction(ref(db, `rooms/${code}/meta`), (cur) => (cur ? undefined : { createdAt: now(), hostId: profile.pid }));
-      if (res.committed) return join(code, profile);
+      if (res.committed) {
+        set(ref(db, `roomIndex/${code}`), now()).catch(() => {});
+        return join(code, profile);
+      }
     }
     return { ok: false, error: 'No se pudo crear la sala, intenta otra vez.' };
   }
 
   async function join(code, profile) {
-    await authReady;
+    profile = await withUid(profile);
     code = String(code || '').toUpperCase().trim();
     const metaSnap = await get(ref(db, `rooms/${code}/meta`));
     if (!metaSnap.exists()) return { ok: false, error: 'No existe esa sala. Revisa el código.' };
@@ -162,9 +169,11 @@ export function createNet({ onState, onConnection, onKicked }) {
 
   async function cleanupOldRooms() {
     try {
-      const old = await get(query(ref(db, 'rooms'), orderByChild('meta/createdAt'), endAt(now() - ROOM_TTL_MS)));
+      const old = await get(query(ref(db, 'roomIndex'), orderByValue(), endAt(now() - ROOM_TTL_MS)));
       old.forEach((r) => {
-        remove(r.ref);
+        remove(ref(db, `rooms/${r.key}`))
+          .then(() => remove(r.ref))
+          .catch(() => {});
       });
     } catch {}
   }

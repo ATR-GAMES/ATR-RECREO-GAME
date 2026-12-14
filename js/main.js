@@ -51,7 +51,7 @@ const api = {
     return endsAt ? Math.max(0, endsAt - this.serverNow()) : null;
   },
   isHost() {
-    return this.state && this.state.hostId === this.profile.pid;
+    return !!this.state && this.state.hostId === this.state.me;
   },
   game(action, payload) {
     if (action === 'draft') return net.draft(payload, this.state?.game?.round);
@@ -132,12 +132,12 @@ function onState(state) {
   if (prev && prev.code === state.code) {
     const before = new Set(prev.players.filter((p) => p.online).map((p) => p.id));
     for (const p of state.players) {
-      if (p.online && !before.has(p.id) && p.id !== api.profile.pid) {
+      if (p.online && !before.has(p.id) && p.id !== state.me) {
         toast(`${p.name} entró a la sala`);
         sfx.join();
       }
     }
-    if (prev.hostId !== state.hostId && state.hostId === api.profile.pid) toast('Ahora tú tienes la corona');
+    if (prev.hostId !== state.hostId && state.hostId === state.me) toast('Ahora tú tienes la corona');
   }
   render();
 }
@@ -221,6 +221,12 @@ function boot() {
   if (!configured) return;
   net = createNet({
     onState,
+    onUser(uid) {
+      if (api.profile.pid !== uid) {
+        api.profile.pid = uid;
+        api.saveProfile();
+      }
+    },
     onConnection(ok) {
       api.connected = ok;
       render();
