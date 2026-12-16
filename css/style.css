@@ -4,31 +4,34 @@
    en móvil 1 píxel = 3px. Nada de degradados, nada de difuminados.
    ========================================================================= */
 
+/* Tiny5: pixel, pero con 2, 5 y 8 (e I, l, 1) bien distintos */
 @font-face {
-  font-family: 'Pixelify';
-  src: url('../fonts/pixelify-sans-latin-400-normal.woff2') format('woff2');
+  font-family: 'Tiny5';
+  src: url('../fonts/tiny5-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Pixelify';
-  src: url('../fonts/pixelify-sans-latin-ext-400-normal.woff2') format('woff2');
+  font-family: 'Tiny5';
+  src: url('../fonts/tiny5-latin-ext-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
   unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Pixelify';
-  src: url('../fonts/pixelify-sans-latin-600-normal.woff2') format('woff2');
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Pixelify';
-  src: url('../fonts/pixelify-sans-latin-700-normal.woff2') format('woff2');
+  font-family: 'Tiny5';
+  src: url('../fonts/tiny5-latin-700-normal.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Tiny5';
+  src: url('../fonts/tiny5-latin-ext-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: 'Silkscreen';
@@ -72,8 +75,8 @@
   --pink-d: #c4627e;
   --lilac: #9b7fd1;
 
-  --body: 'Pixelify', ui-monospace, monospace;
-  --display: 'Silkscreen', 'Pixelify', ui-monospace, monospace;
+  --body: 'Tiny5', ui-monospace, monospace;
+  --display: 'Tiny5', ui-monospace, monospace;
 }
 
 @media (max-width: 699px) {
@@ -361,8 +364,6 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 }
 @media (min-width: 900px) {
   .cols.c2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .cols.side { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-  .cols.side-l { grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.6fr); }
 }
 
 .divider { height: var(--u); background: var(--paper-3); margin: calc(var(--u) * 2) 0; box-shadow: 0 var(--u) 0 var(--cream); }
@@ -506,7 +507,7 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
   display: flex;
   flex-direction: column;
 }
-.cart .notch { height: calc(var(--u) * 3); background: repeating-linear-gradient(to right, var(--red-d) 0 calc(var(--u) * 2), transparent calc(var(--u) * 2) calc(var(--u) * 4)); margin: calc(var(--u) * 2) calc(var(--u) * 3) 0; }
+
 .cart .label {
   margin: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 4);
   background: var(--cream);
@@ -531,7 +532,7 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
     calc(var(--u) * -1) calc(var(--u) * 2) 0 0 var(--ink),
     var(--u) calc(var(--u) * 2) 0 0 var(--ink),
     inset 0 calc(var(--u) * -2) 0 0 #5e4f69; }
-.cart.locked .notch { background: repeating-linear-gradient(to right, #5e4f69 0 calc(var(--u) * 2), transparent calc(var(--u) * 2) calc(var(--u) * 4)); }
+
 .cart.locked .label { background: #d8cbbf; }
 .cart.teal { background: var(--teal); box-shadow:
     0 calc(var(--u) * -1) 0 0 var(--ink),
@@ -746,7 +747,7 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 }
 .reel .letter-tile { --s: calc(var(--u) * 44); position: absolute; inset: 0; margin: auto; }
 .reel .letter-tile.landed { animation: pop 0.45s steps(3) both; }
-@keyframes pop { 0% { transform: scale(1.3); } 60% { transform: scale(0.92); } 100% { transform: scale(1); } }
+
 .reel-lights { display: flex; gap: calc(var(--u) * 3); justify-content: center; }
 .reel-lights i { width: calc(var(--u) * 3); height: calc(var(--u) * 3); background: var(--yellow-d); box-shadow: 0 0 0 var(--u) var(--ink); }
 .reel-lights i.on { background: var(--cream); }
@@ -933,8 +934,6 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 .conn-lost { position: fixed; top: calc(var(--u) * 14); left: 50%; transform: translateX(-50%); z-index: 90; }
 
 .fade-in { animation: fade-in 0.3s steps(3) both; }
-@keyframes fade-in { from { opacity: 0; transform: translateY(calc(var(--u) * 2)); } }
-
 
 /* Ajustes finos para pantallas chicas */
 @media (max-width: 699px) {
@@ -947,7 +946,6 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
   .box { padding: calc(var(--u) * 4); }
 }
 .score-table td:first-child { position: sticky; left: 0; background: var(--cellbg); z-index: 1; }
-
 
 /* =========================================================================
    Versión tranquila: menos movimiento, menos cajas, más directo.
@@ -1106,9 +1104,9 @@ label.lbl { display: block; font-family: var(--display); font-size: calc(var(--u
 /* =========================================================================
    Tipografía: sólo dos usos.
    - Silkscreen: el logo RECREO y los títulos grandes de pantalla.
-   - Pixelify: todo lo demás, sin espaciado extra ni mayúsculas forzadas.
+   - Tiny5: todo lo demás (números incluidos), sin espaciado extra ni mayúsculas forzadas.
    ========================================================================= */
-:root { --display: 'Pixelify', ui-monospace, monospace; --title: 'Silkscreen', 'Pixelify', monospace; }
+:root { --display: 'Tiny5', ui-monospace, monospace; --title: 'Silkscreen', 'Tiny5', monospace; }
 *, *::before, *::after { letter-spacing: 0 !important; text-transform: none !important; }
 .logo, .title-basta { font-family: var(--title) !important; letter-spacing: var(--u) !important; }
 .topbar .brand.logo { letter-spacing: calc(var(--u) * 0.5) !important; }
@@ -1132,7 +1130,7 @@ body { font-weight: 400; }
   .topbar .btn.small.red { font-size: 13px; }
 }
 
-/* Pixelify es más angosta que Silkscreen: subo los textos chicos para que se lean */
+/* Textos chicos un poco más grandes para que se lean */
 .title-basta { letter-spacing: calc(var(--u) * 0.5) !important; }
 .small { font-size: calc(var(--u) * 4); }
 .tiny { font-size: calc(var(--u) * 3.5); }
@@ -1428,7 +1426,6 @@ body { font-weight: 400; }
 /* =========================================================================
    Ocho Loco
    ========================================================================= */
-.ocho { display: grid; gap: calc(var(--u) * 4); max-width: 980px; margin: 0 auto; }
 
 /* Colores de carta */
 .c-r { --cc: var(--red); --cd: var(--red-d); }
@@ -1514,53 +1511,25 @@ body { font-weight: 400; }
 .card.big { --cw: calc(var(--u) * 26); }
 
 /* Rivales */
-.opps { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u) * 2); }
-.opp {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 1.5);
-  padding: var(--u) calc(var(--u) * 2.5) var(--u) var(--u);
-  background: rgba(29, 24, 48, 0.75);
-  color: var(--cream);
-  font-size: calc(var(--u) * 4);
-}
-.opp.cur { background: var(--yellow); color: var(--ink); box-shadow: 0 0 0 var(--u) var(--ink); }
-.opp.off { opacity: 0.5; }
-.opp .onm { max-width: calc(var(--u) * 24); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.opp .ocount { display: inline-flex; align-items: center; gap: 2px; }
-.opp .ocount .card.mini { --cw: calc(var(--u) * 4.5); padding: 1px; }
-.opp .ocount .card.mini .logo-mini { display: none; }
-.opp .ocount b { font-size: calc(var(--u) * 4.5); }
-.opp .otag { font-size: calc(var(--u) * 3.2); padding: 0 calc(var(--u) * 1.5); background: var(--red); color: var(--cream); }
-.opp .btn { margin-left: var(--u); }
+
 .dir { display: inline-grid; opacity: 0.8; }
 .dir.rev { transform: scaleX(-1); }
 
 /* Mesa */
-.mesa { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); flex-wrap: wrap; padding: calc(var(--u) * 6) calc(var(--u) * 4); }
+
 .pile { display: flex; align-items: center; gap: calc(var(--u) * 6); }
 .deck-btn { position: relative; border: 0; background: none; padding: 0; cursor: pointer; }
 .deck-btn .card { --cw: calc(var(--u) * 20); }
 .deck-btn.can .card { box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2) var(--yellow); }
 .deck-btn:active .card { transform: translateY(var(--u)); }
-.deck-n { position: absolute; right: calc(var(--u) * -2); bottom: calc(var(--u) * -2); min-width: calc(var(--u) * 8); padding: 2px var(--u); background: var(--cream); color: var(--ink); font-weight: 700; font-size: calc(var(--u) * 3.6); box-shadow: 0 0 0 calc(var(--u) * 0.75) var(--ink); }
-.mesa-info { display: grid; gap: calc(var(--u) * 2.5); color: var(--cream); max-width: 340px; }
-.now-color { display: flex; align-items: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 4); }
-.now-color .dot { width: calc(var(--u) * 5); height: calc(var(--u) * 5); background: var(--cc); box-shadow: 0 0 0 var(--u) var(--cream); }
+
 .turn-msg { font-size: calc(var(--u) * 5); line-height: 1.25; }
 .turn-msg b { color: var(--yellow); }
 .event { color: var(--paper-3); min-height: 1.3em; }
 
 /* Mi mano */
-.my-area { display: grid; gap: calc(var(--u) * 3); }
-.my-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); flex-wrap: wrap; min-height: calc(var(--u) * 11); }
-.my-head .btn { height: calc(var(--u) * 10); padding-top: 0; padding-bottom: 0; min-width: calc(var(--u) * 26); justify-content: center; }
+
 .btn.alert { box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2) var(--red); }
-.hand { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1); padding-top: calc(var(--u) * 3); }
-.hand .card { cursor: pointer; }
-.hand .card.ok { transform: translateY(calc(var(--u) * -3)); }
-.hand .card.ok:hover { transform: translateY(calc(var(--u) * -4)); }
-.hand .card.no { filter: saturate(0.35) brightness(0.92); opacity: 0.6; }
 
 /* Selector de color */
 .overlay.soft { background: rgba(29, 24, 48, 0.6); pointer-events: auto; display: grid; place-items: center; padding: calc(var(--u) * 4); }
@@ -1592,72 +1561,26 @@ body { font-weight: 400; }
   .card { --cw: calc(var(--u) * 15); }
   .card.big { --cw: calc(var(--u) * 24); }
   .deck-btn .card { --cw: calc(var(--u) * 18); }
-  .mesa { gap: calc(var(--u) * 4); padding: calc(var(--u) * 4) calc(var(--u) * 3); }
-  .mesa-info { text-align: center; justify-items: center; }
+
+  
   .turn-msg { font-size: calc(var(--u) * 4.5); }
-  .hand { gap: 0; }
+
   .left-row { grid-template-columns: 1fr auto; }
   .left-row .left-cards { grid-column: 1 / -1; grid-row: 2; }
-  .opp { font-size: calc(var(--u) * 3.8); }
-}
-@media (max-width: 700px) {
-  .hand .card { --cw: calc(var(--u) * 13.5); margin: 2px; }
 }
 
 /* =========================================================================
-   Ocho Loco: mesa
+   Ocho Loco: piezas de la mesa (reverso chico, mazo y pila)
    ========================================================================= */
-.ocho-table { max-width: 1100px; margin: 0 auto; display: grid; gap: calc(var(--u) * 2); }
-
-/* Paño octagonal con borde pixel y tramado */
-.felt {
-  --cut: calc(var(--u) * 10);
-  position: relative;
-  height: clamp(400px, 60vh, 580px);
-  padding: var(--u);
-  background: var(--ink);
-  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
-}
-.felt::before {
-  content: '';
-  position: absolute;
-  inset: var(--u);
-  clip-path: inherit;
-  background:
-    repeating-conic-gradient(rgba(0, 0, 0, 0.12) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
-    radial-gradient(ellipse 55% 50% at 50% 50%, var(--glow, #6a4c8c) 0%, #46336a 45%, #2a2045 80%, #211934 100%);
-}
-.felt::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--u) * 5);
-  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
-  box-shadow: inset 0 0 0 calc(var(--u) * 0.75) rgba(255, 246, 227, 0.12);
-  pointer-events: none;
-}
-.felt.glow-r { --glow: #8a4a52; }
-.felt.glow-y { --glow: #8a7046; }
-.felt.glow-g { --glow: #4f7656; }
-.felt.glow-b { --glow: #3f5f8a; }
-.felt > * { position: relative; z-index: 1; }
-
-/* Asientos */
-.seats { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.5); pointer-events: auto; }
-.seat.pos-top { left: 50%; top: calc(var(--u) * 6); transform: translateX(-50%); }
-.seat.pos-left { left: calc(var(--u) * 6); top: 50%; transform: translateY(-50%); }
-.seat.pos-right { right: calc(var(--u) * 6); top: 50%; transform: translateY(-50%); }
-.seat.off { opacity: 0.5; }
-
-.seat-fan { position: relative; width: calc(var(--u) * 26); height: calc(var(--u) * 15); }
+/* Reverso chico de los abanicos de los demás */
 .mini-back {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: calc(var(--u) * 8);
+  width: var(--bc);
   aspect-ratio: 5 / 7;
-  margin-left: calc(var(--u) * -4);
-  transform-origin: 50% 160%;
+  margin-left: calc(var(--bc) / -2);
+  transform-origin: 50% 180%;
   transform: rotate(var(--r));
   background-color: var(--ink-2);
   background-image: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%);
@@ -1665,315 +1588,21 @@ body { font-weight: 400; }
   box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--ink), inset 0 0 0 3px var(--red);
 }
 
-.seat-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 1.5);
-  padding: var(--u) calc(var(--u) * 2) var(--u) var(--u);
-  background: var(--cream);
-  color: var(--ink);
-  box-shadow: 0 0 0 var(--u) var(--ink), 0 calc(var(--u) * 1.5) 0 var(--u) rgba(0, 0, 0, 0.35);
-  white-space: nowrap;
-}
-.seat-tag .snm { font-weight: 700; font-size: calc(var(--u) * 4); max-width: calc(var(--u) * 26); overflow: hidden; text-overflow: ellipsis; }
-.seat-tag .sn { min-width: calc(var(--u) * 6); padding: 0 var(--u); background: var(--ink); color: var(--cream); text-align: center; font-size: calc(var(--u) * 4); }
-.seat.cur .seat-tag, .seat-tag.cur { background: var(--yellow); box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2) var(--cream), 0 calc(var(--u) * 2.5) 0 calc(var(--u) * 1) rgba(0, 0, 0, 0.35); }
-.seat .otag, .me-bar .otag { font-size: calc(var(--u) * 3.4); padding: 2px calc(var(--u) * 1.5); background: var(--red); color: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 0.75) var(--ink); }
-
-/* Centro de la mesa */
-.center { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 3); z-index: 3; width: min(460px, 60%); }
-.pile-row { display: flex; align-items: center; gap: calc(var(--u) * 7); }
+/* Mazo: cuatro reversos apilados un poco chuecos */
 .deck-btn { position: relative; border: 0; background: none; padding: 0; cursor: pointer; }
-.deck-btn .stack { position: relative; display: block; width: calc(var(--u) * 19); aspect-ratio: 5 / 7; }
-.deck-btn .stack .card { --cw: calc(var(--u) * 19); position: absolute; left: 0; top: 0; margin: 0; }
-.deck-btn .stack .card:nth-child(1) { transform: translate(4px, 8px); }
-.deck-btn .stack .card:nth-child(2) { transform: translate(2px, 4px); }
-.deck-btn.can .stack .card:nth-child(3) { box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2) var(--yellow); }
-.deck-btn:active .stack { transform: translateY(var(--u)); }
-.discard { position: relative; display: grid; justify-items: center; }
-.discard .card.big { --cw: calc(var(--u) * 24); transform: rotate(-4deg); margin: 0; }
-.dir-arrow { position: absolute; opacity: 0.85; }
-.dir-arrow.top { top: calc(var(--u) * -9); }
-.dir-arrow.bottom { bottom: calc(var(--u) * -9); transform: rotate(180deg); }
-.discard.rev .dir-arrow.top { transform: scaleX(-1); }
-.discard.rev .dir-arrow.bottom { transform: rotate(180deg) scaleX(-1); }
-.status { text-align: center; color: var(--cream); display: grid; gap: var(--u); margin-top: calc(var(--u) * 2); }
-.status .turn-msg { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 5); }
-.status .turn-msg b { color: var(--yellow); }
-.status .dot { width: calc(var(--u) * 4); height: calc(var(--u) * 4); background: var(--cc); box-shadow: 0 0 0 calc(var(--u) * 0.75) var(--cream); flex: none; }
-.status .event { font-size: calc(var(--u) * 3.6); color: var(--paper-3); min-height: 1.2em; }
-.actions { display: flex; gap: calc(var(--u) * 3); justify-content: center; min-height: calc(var(--u) * 12); }
-.actions .btn { height: calc(var(--u) * 10); padding-top: 0; padding-bottom: 0; min-width: calc(var(--u) * 28); justify-content: center; }
-
-/* Yo y mi mano en abanico */
-.me-bar { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2); min-height: calc(var(--u) * 10); }
-.hand.fan { display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-end; gap: 0; padding: calc(var(--u) * 6) var(--u) calc(var(--u) * 2); min-height: calc(var(--u) * 34); }
-.hand.fan .card { --cw: calc(var(--u) * 20); margin: 0; transform-origin: 50% 120%; transform: translateY(var(--lift, 0)) rotate(var(--rot, 0deg)); }
-.hand.fan .card.ok:hover { transform: translateY(calc(var(--lift, 0px) - 10px)) rotate(var(--rot, 0deg)); z-index: 50 !important; }
-.hand.fan .card.no { filter: saturate(0.35) brightness(0.85); opacity: 1; }
-
-@media (max-width: 700px) {
-  .felt { --cut: calc(var(--u) * 7); height: 380px; }
-  .seat.pos-top { top: calc(var(--u) * 3); }
-  .seat.pos-left { left: calc(var(--u) * 2); top: 26%; transform: none; }
-  .seat.pos-right { right: calc(var(--u) * 2); top: 26%; transform: none; }
-  .seat-fan { width: calc(var(--u) * 18); height: calc(var(--u) * 11); }
-  .mini-back { width: calc(var(--u) * 6); margin-left: calc(var(--u) * -3); }
-  .seat-tag .snm { max-width: calc(var(--u) * 16); font-size: calc(var(--u) * 3.6); }
-  .center { top: 60%; width: 92%; gap: calc(var(--u) * 2); }
-  .pile-row { gap: calc(var(--u) * 5); }
-  .deck-btn .stack, .deck-btn .stack .card { --cw: calc(var(--u) * 16); width: calc(var(--u) * 16); }
-  .discard .card.big { --cw: calc(var(--u) * 19); }
-  .dir-arrow.top { top: calc(var(--u) * -7); }
-  .dir-arrow.bottom { bottom: calc(var(--u) * -7); }
-  .status .turn-msg { font-size: calc(var(--u) * 4.5); }
-  .hand.fan { min-height: calc(var(--u) * 30); padding-top: calc(var(--u) * 5); }
-  .hand.fan .card { --cw: calc(var(--u) * 18); }
-}
-
-/* Paño más vivo, con el color en juego al centro */
-.felt::before {
-  background:
-    repeating-conic-gradient(rgba(0, 0, 0, 0.1) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
-    radial-gradient(ellipse 50% 55% at 50% 50%, var(--glow, #7d5ba6) 0%, #5b4386 40%, #3f2f63 75%, #30254d 100%);
-}
-.felt.glow-r { --glow: #b5605a; }
-.felt.glow-y { --glow: #b8955a; }
-.felt.glow-g { --glow: #5f9468; }
-.felt.glow-b { --glow: #4f78ad; }
-
-/* Flechas de sentido a los lados del descarte (giro de las manecillas o al revés) */
-.dir-arrow.top { top: 50%; bottom: auto; left: auto; right: calc(var(--u) * -7); transform: translateY(-50%) rotate(90deg); }
-.dir-arrow.bottom { top: 50%; bottom: auto; left: calc(var(--u) * -7); transform: translateY(-50%) rotate(-90deg); }
-.discard.rev .dir-arrow.top { transform: translateY(-50%) rotate(-90deg); }
-.discard.rev .dir-arrow.bottom { transform: translateY(-50%) rotate(90deg); }
-@media (max-width: 700px) {
-  .dir-arrow.top { right: calc(var(--u) * -6); top: 50%; }
-  .dir-arrow.bottom { left: calc(var(--u) * -6); top: 50%; bottom: auto; }
-}
-
-/* =========================================================================
-   Ocho Loco: mesa a pantalla completa (v2)
-   ========================================================================= */
-.ocho-table { max-width: none; display: block; }
-.felt {
-  --cut: calc(var(--u) * 6);
-  height: max(600px, calc(100dvh - 150px));
-  margin: 0 calc(var(--u) * -2);
-}
-.felt::before {
-  background:
-    repeating-conic-gradient(rgba(0, 0, 0, 0.1) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
-    radial-gradient(ellipse 60% 55% at 50% 42%, var(--g1, #9a74c9) 0%, var(--g2, #5b4386) 38%, var(--g3, #2a2045) 85%);
-}
-.felt.glow-r { --g1: #ec7a5c; --g2: #b2473a; --g3: #4a1d2c; }
-.felt.glow-y { --g1: #f4cf6a; --g2: #c3862f; --g3: #4d3018; }
-.felt.glow-g { --g1: #8ccf72; --g2: #3f8a4f; --g3: #183a2a; }
-.felt.glow-b { --g1: #79aee6; --g2: #3d6eae; --g3: #182a4d; }
-.felt .rings {
-  position: absolute;
-  inset: var(--u);
-  clip-path: inherit;
-  background: repeating-radial-gradient(ellipse 60% 55% at 50% 42%, rgba(255, 246, 227, 0.07) 0 3px, transparent 3px 36px);
-  pointer-events: none;
-}
-.felt::after { inset: calc(var(--u) * 3); }
-
-/* Retratos de jugadores */
-.portrait {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  padding: calc(var(--u) * 5) calc(var(--u) * 2) calc(var(--u) * 2);
-  background: var(--cream);
-  box-shadow: 0 0 0 var(--u) var(--ink), 0 calc(var(--u) * 2) 0 var(--u) rgba(0, 0, 0, 0.4);
-}
-.portrait .strip {
-  position: absolute;
-  top: calc(var(--u) * -3);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px calc(var(--u) * 2.5);
-  background: var(--teal);
-  color: var(--cream);
-  font-weight: 700;
-  font-size: calc(var(--u) * 3.6);
-  white-space: nowrap;
-  max-width: calc(var(--u) * 34);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 0 0 calc(var(--u) * 0.75) var(--ink);
-}
-.portrait .pic { display: grid; place-items: center; width: calc(var(--u) * 17); height: calc(var(--u) * 15); background: var(--paper-2); box-shadow: inset 0 calc(var(--u) * -1) 0 var(--paper-3); }
-.portrait .sn {
-  position: absolute;
-  right: calc(var(--u) * -4);
-  bottom: calc(var(--u) * -2);
-  min-width: calc(var(--u) * 8);
-  padding: 2px var(--u);
-  background: var(--ink);
-  color: var(--cream);
-  text-align: center;
-  font-size: calc(var(--u) * 5);
-  box-shadow: 0 0 0 calc(var(--u) * 0.75) var(--cream);
-}
-.portrait .otag { position: absolute; bottom: calc(var(--u) * -7); left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.portrait .btn { position: absolute; bottom: calc(var(--u) * -14); left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.seat.cur .portrait, .portrait.cur { background: var(--yellow); box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2.5) var(--cream), 0 0 0 calc(var(--u) * 3.5) var(--ink); }
-.seat.cur .portrait .strip, .portrait.cur .strip { background: var(--red); }
-
-/* Asientos: retrato + abanico grande que apunta al centro */
-.seat { flex-direction: row; gap: calc(var(--u) * 4); align-items: center; }
-.seat.pos-top { top: calc(var(--u) * 8); left: 50%; transform: translateX(-50%); }
-.seat.pos-left { left: calc(var(--u) * 8); top: 34%; transform: none; }
-.seat.pos-right { right: calc(var(--u) * 8); top: 34%; transform: none; flex-direction: row-reverse; }
-.seat-fan { width: calc(var(--u) * 34); height: calc(var(--u) * 22); }
-.seat.pos-top .seat-fan { transform: rotate(180deg); }
-.seat.pos-left .seat-fan { transform: rotate(90deg); }
-.seat.pos-right .seat-fan { transform: rotate(-90deg); }
-.mini-back { width: calc(var(--u) * 12); margin-left: calc(var(--u) * -6); transform-origin: 50% 170%; box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--ink), inset 0 0 0 4px var(--red), 2px 4px 0 4px rgba(0, 0, 0, 0.25); }
-
-/* Centro: mazo + pila desordenada */
-.center { top: 40%; width: min(520px, 56%); gap: calc(var(--u) * 4); }
-.pile-zone { display: flex; align-items: center; gap: calc(var(--u) * 10); }
-.deck-btn .stack { width: calc(var(--u) * 22); }
-.deck-btn .stack .card { --cw: calc(var(--u) * 22); }
+.deck-btn .stack { position: relative; display: block; --cw: var(--pc); width: var(--pc); aspect-ratio: 5 / 7; }
+.deck-btn .stack .card { --cw: var(--pc); width: var(--pc); position: absolute; left: 0; top: 0; margin: 0; }
 .deck-btn .stack .card:nth-child(1) { transform: translate(6px, 12px) rotate(-3deg); }
 .deck-btn .stack .card:nth-child(2) { transform: translate(4px, 8px) rotate(2deg); }
 .deck-btn .stack .card:nth-child(3) { transform: translate(2px, 4px) rotate(-1deg); }
-.deck-btn.can .stack .card:nth-child(4) { box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2) var(--yellow); }
-.discard-pile { position: relative; width: calc(var(--u) * 26); aspect-ratio: 5 / 7; }
+.deck-btn.can .stack .card:nth-child(3), .deck-btn.can .stack .card:nth-child(4) { box-shadow: 0 0 0 var(--u) var(--ink), 0 0 0 calc(var(--u) * 2) var(--yellow); }
+.deck-btn:active .stack { transform: translateY(var(--u)); }
+
+/* Pila: las últimas cartas, cada una con su giro */
+.discard { position: relative; display: grid; justify-items: center; }
+.discard-pile { position: relative; width: var(--pc); aspect-ratio: 5 / 7; }
 .pile-card { position: absolute; inset: 0; transform: translate(var(--px), var(--py)) rotate(var(--pr)); }
-.pile-card .card.big { --cw: calc(var(--u) * 26); margin: 0; transform: none; }
-.status .turn-msg { font-size: calc(var(--u) * 5.5); text-shadow: 2px 2px 0 var(--ink); }
-.status .event { color: var(--cream); opacity: 0.85; text-shadow: 1px 1px 0 var(--ink); }
-.actions .btn { height: calc(var(--u) * 12); min-width: calc(var(--u) * 36); font-size: calc(var(--u) * 5); }
-
-/* Yo: retrato abajo a la izquierda; mano grande abajo al centro */
-.me-seat { position: absolute; left: calc(var(--u) * 8); bottom: calc(var(--u) * 10); z-index: 4; }
-.felt .hand.fan { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 4); z-index: 5; padding: 0 calc(var(--u) * 40); min-height: 0; }
-.felt .hand.fan .card { --cw: calc(var(--u) * 25); }
-
-@media (max-width: 900px) {
-  .felt .hand.fan { padding: 0 calc(var(--u) * 4) 0 calc(var(--u) * 30); }
-}
-@media (max-width: 700px) {
-  .felt { height: max(560px, calc(100dvh - 90px)); margin: 0 calc(var(--u) * -3); --cut: calc(var(--u) * 4); }
-  .portrait { padding: calc(var(--u) * 4) calc(var(--u) * 1.5) calc(var(--u) * 1.5); }
-  .portrait .pic { width: calc(var(--u) * 12); height: calc(var(--u) * 11); }
-  .portrait .pic .spr { width: 32px; height: 32px; }
-  .portrait .strip { font-size: 11px; max-width: calc(var(--u) * 26); }
-  .portrait .sn { font-size: 13px; min-width: 20px; right: calc(var(--u) * -3); }
-  .seat { gap: calc(var(--u) * 1); }
-  .seat.pos-top { top: calc(var(--u) * 6); }
-  .seat.pos-left { left: calc(var(--u) * 3); top: 22%; flex-direction: column; }
-  .seat.pos-right { right: calc(var(--u) * 3); top: 22%; flex-direction: column; }
-  .seat.pos-left .seat-fan, .seat.pos-right .seat-fan { transform: rotate(180deg); }
-  .seat-fan { width: calc(var(--u) * 22); height: calc(var(--u) * 13); }
-  .mini-back { width: calc(var(--u) * 7); margin-left: calc(var(--u) * -3.5); }
-  .center { top: 50%; width: 94%; }
-  .pile-zone { gap: calc(var(--u) * 7); }
-  .deck-btn .stack, .deck-btn .stack .card { --cw: calc(var(--u) * 16); width: calc(var(--u) * 16); }
-  .discard-pile { width: calc(var(--u) * 19); }
-  .pile-card .card.big { --cw: calc(var(--u) * 19); }
-  .actions .btn { min-width: calc(var(--u) * 26); height: calc(var(--u) * 10); font-size: 14px; }
-  .me-seat { left: calc(var(--u) * 3); bottom: calc(var(--u) * 33); }
-  .felt .hand.fan { padding: 0 calc(var(--u) * 3); bottom: calc(var(--u) * 4); }
-  .felt .hand.fan .card { --cw: calc(var(--u) * 17); }
-}
-/* Abanicos laterales entre el retrato y el centro, apuntando a la mesa */
-.seat.pos-left { flex-direction: row-reverse; }
-.seat.pos-right { flex-direction: row; }
-@media (max-width: 700px) {
-  .seat.pos-left, .seat.pos-right { flex-direction: column; }
-}
-
-/* =========================================================================
-   Ocho Loco: mesa v3 — rejilla fija (nada se encima) y tamaños según la pantalla
-   ========================================================================= */
-.felt {
-  --hc: clamp(52px, 10.5vh, 88px);   /* carta de mi mano */
-  --pc: clamp(56px, 12vh, 96px);     /* carta de la pila */
-  --bc: clamp(22px, 4.2vh, 36px);    /* reverso en abanico */
-  --pp: clamp(36px, 7vh, 60px);      /* retrato */
-  height: max(470px, calc(100dvh - 130px));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: '. top .' 'left center right' 'me hand .';
-  gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 5);
-}
-.felt::before {
-  background:
-    repeating-conic-gradient(rgba(0, 0, 0, 0.06) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
-    radial-gradient(ellipse 55% 55% at 50% 45%, var(--g1, #7d5ba6) 0%, var(--g2, #4d3872) 45%, var(--g3, #2a2045) 95%);
-}
-.felt.glow-r { --g1: #c0645a; --g2: #8a3f3c; --g3: #3a1d2a; }
-.felt.glow-y { --g1: #c9a860; --g2: #8f6a34; --g3: #3d2b1c; }
-.felt.glow-g { --g1: #6fa86a; --g2: #3c6e4c; --g3: #1a3126; }
-.felt.glow-b { --g1: #6a92c4; --g2: #395f93; --g3: #1a2744; }
-.felt .rings { background: repeating-radial-gradient(ellipse 55% 55% at 50% 45%, rgba(255, 246, 227, 0.035) 0 2px, transparent 2px 44px); }
-
-.seats { display: contents; }
-.seat, .seat.pos-top, .seat.pos-left, .seat.pos-right { position: static; transform: none; top: auto; left: auto; right: auto; }
-.seat.pos-top { grid-area: top; justify-self: center; flex-direction: row; }
-.seat.pos-left { grid-area: left; justify-self: start; align-self: center; flex-direction: column; }
-.seat.pos-right { grid-area: right; justify-self: end; align-self: center; flex-direction: column; }
-.seat { gap: calc(var(--u) * 3); }
-
-.seat-fan { width: calc(var(--bc) * 3.2); height: calc(var(--bc) * 1.9); }
-.seat.pos-top .seat-fan { transform: none; }
-.seat.pos-left .seat-fan, .seat.pos-right .seat-fan { transform: none; }
-.mini-back { width: var(--bc); margin-left: calc(var(--bc) / -2); transform-origin: 50% 180%; box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--ink), inset 0 0 0 3px var(--red); }
-
-.portrait { padding: calc(var(--u) * 4) calc(var(--u) * 1.5) calc(var(--u) * 1.5); }
-.portrait .pic { width: calc(var(--pp) * 1.1); height: var(--pp); }
-.portrait .pic .spr { width: calc(var(--pp) * 0.8); height: auto; }
-.portrait .strip { font-size: 12px; top: -10px; }
-.portrait .sn { font-size: 15px; min-width: 22px; right: -12px; bottom: -8px; }
-
-.center { position: static; transform: none; grid-area: center; align-self: center; justify-self: center; width: auto; gap: calc(var(--u) * 3); }
-.pile-zone { gap: calc(var(--u) * 8); }
-.deck-btn .stack, .deck-btn .stack .card { --cw: var(--pc); width: var(--pc); }
-.discard-pile { width: var(--pc); }
-.pile-card .card.big { --cw: var(--pc); }
-.status .turn-msg { font-size: 18px; }
-.status .event { font-size: 13px; }
-.actions { min-height: 40px; }
-.actions .btn { height: 40px; min-width: 120px; font-size: 16px; }
-
-.me-seat { position: static; grid-area: me; align-self: end; justify-self: start; }
-.felt .hand.fan { position: static; grid-area: hand; align-self: end; padding: calc(var(--u) * 4) 0 0; }
-.felt .hand.fan .card { --cw: var(--hc); }
-
-@media (max-width: 700px) {
-  .felt {
-    --hc: clamp(46px, 12vw, 64px);
-    --pc: clamp(52px, 15vw, 72px);
-    --bc: 18px;
-    --pp: 34px;
-    height: max(520px, calc(100dvh - 90px));
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas: '. top .' 'left . right' 'center center center' 'me . .' 'hand hand hand';
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    padding: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 3);
-  }
-  .seat.pos-left, .seat.pos-right { flex-direction: column; align-self: start; }
-  .status .turn-msg { font-size: 16px; }
-  .me-seat { align-self: end; }
-}
-@media (max-width: 700px) {
-  .me-seat { margin-left: calc(var(--u) * 4); }
-  .portrait .strip { max-width: 96px; }
-  .seat.pos-left { margin-left: calc(var(--u) * 3); }
-  .seat.pos-right { margin-right: calc(var(--u) * 3); }
-}
-/* Todo lo de la mesa por encima del paño (si no, el fondo tapa los toques) */
-.felt .seat, .felt .center, .felt .me-seat, .felt .hand.fan { position: relative; z-index: 3; }
-.felt .hand.fan { z-index: 5; }
-.felt .seat, .felt .center, .felt .me-seat, .felt .hand.fan { top: auto; left: auto; right: auto; bottom: auto; transform: none; }
-@media (max-width: 700px) { .me-seat .portrait .strip { left: -4px; transform: none; } }
+.pile-card .card.big { --cw: var(--pc); margin: 0; transform: none; }
 
 /* =========================================================================
    Ocho Loco: mesa v4 (clases t-*): tapete al centro, placas de jugador
@@ -2075,8 +1704,7 @@ body { font-weight: 400; }
 .t-mat .deck-btn .stack, .t-mat .deck-btn .stack .card { --cw: var(--pc); width: var(--pc); }
 .t-mat .discard-pile { width: var(--pc); }
 .t-mat .pile-card .card.big { --cw: var(--pc); }
-.t-mat .dir-arrow.top { right: -26px; }
-.t-mat .dir-arrow.bottom { left: -26px; }
+
 .t-status { text-align: center; color: var(--cream); display: grid; gap: 3px; }
 .t-status .turn-msg { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; text-shadow: 2px 2px 0 var(--ink); }
 .t-status .turn-msg b { color: var(--yellow); }
@@ -2117,8 +1745,8 @@ body { font-weight: 400; }
   .t-count { font-size: 11px; }
   .t-plate { padding: 4px 9px 4px 4px; gap: 6px; }
   .t-mat { padding: 6cqw 10cqw; gap: 7cqw; }
-  .t-mat .dir-arrow.top { right: -22px; }
-  .t-mat .dir-arrow.bottom { left: -22px; }
+
+  
   .t-status .turn-msg { font-size: 16px; }
   .t-bottom { grid-template-columns: 1fr; gap: 1cqh; }
   .t-me { flex-direction: row; align-items: center; margin: 0; }
@@ -2136,7 +1764,6 @@ body { font-weight: 400; }
   .t-center { gap: 2.5cqh; }
 }
 
-
 /* =========================================================================
    Vida: animaciones cortas y pixeladas que señalan lo que pasa
    ========================================================================= */
@@ -2148,7 +1775,6 @@ body { font-weight: 400; }
   .game-card { transition: translate 0.1s steps(2); }
   .game-card:hover { translate: 0 -4px; }
   .pcard { animation: pop-in 0.3s steps(3) both; }
-  @keyframes pop-in { from { scale: 0.6; opacity: 0; } 60% { scale: 1.08; opacity: 1; } }
 
   /* ----- Ocho Loco ----- */
   /* Mi turno: la mesa late con un marco amarillo */
@@ -2157,15 +1783,13 @@ body { font-weight: 400; }
     box-shadow: inset 0 0 0 6px var(--yellow), inset 0 0 0 12px rgba(255, 214, 92, 0.25);
   }
   .t-felt.my-turn::after { animation: turn-pulse 1.2s steps(2) infinite; }
-  @keyframes turn-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
   /* Mis cartas que sí sirven saltan un poquito, en ola */
   .t-hand.my .card.ok { animation: hop 1s steps(2, jump-none) infinite; }
-  @keyframes hop { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 
   /* Mi placa y la del que juega rebotan */
   .t-me.my .t-plate, .t-seat.cur .t-plate { animation: plate-bob 0.8s steps(2, jump-none) infinite; }
-  @keyframes plate-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+
   .t-plate .t-turn { animation: tag-blink 0.8s steps(1) infinite; }
   @keyframes tag-blink { 50% { background: var(--ink); } }
 
@@ -2210,13 +1834,6 @@ body { font-weight: 400; }
 .fx-word.c-w { background: #3a2c55; color: var(--yellow); }
 .fx-word.big { font-size: clamp(48px, 14cqh, 110px); }
 .fx-word.turn { background: var(--yellow); color: var(--ink); font-size: clamp(40px, 11cqh, 86px); }
-@keyframes fx-slam {
-  0% { scale: 2.2; opacity: 0; rotate: -6deg; }
-  15% { scale: 0.92; opacity: 1; rotate: 2deg; }
-  25% { scale: 1; rotate: -1deg; }
-  75% { scale: 1; opacity: 1; rotate: -1deg; }
-  100% { scale: 0.8; opacity: 0; translate: 0 -30px; }
-}
 
 /* Reversos que vuelan del mazo a quien roba */
 .fly-back { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; }
@@ -2326,3 +1943,546 @@ body { font-weight: 400; }
 .t-actions .last-btn.alert { background: var(--red); color: var(--cream); animation: catch-pulse 0.5s ease-in-out infinite; }
 .otag.red { background: #c8513f !important; }
 .lite .t-actions .catch-big, .lite .t-actions .last-btn.alert, .lite .t-hint .hint.red { animation: none; }
+
+/* =========================================================================
+   Mesa v6: marco de verdad. Borde de tinta, riel de madera con veta,
+   remaches de latón, filete dorado y paño hundido. Esquinas escalonadas
+   (pixel) que se repiten en cada capa para que el grosor sea parejo.
+   ========================================================================= */
+.t-table {
+  --R: 22px;            /* grosor del riel de madera */
+  --in: calc(4px + var(--R) + 7px); /* del borde de afuera al paño */
+  --wood: #8a5432; --wood-l: #a9693f; --wood-d: #63391f; --wood-dd: #3f2216;
+  --brass: var(--yellow); --brass-d: var(--yellow-d);
+  position: relative;
+  margin: 0 calc(var(--u) * -2) 10px;
+}
+/* Escalón de pixel: cada capa usa su propio --s */
+.t-table::before, .t-wrap, .t-rail, .t-trim, .t-trim::before, .t-trim::after, .t-wrap .t-felt {
+  clip-path: polygon(
+    calc(var(--s) * 3) 0, calc(100% - var(--s) * 3) 0, calc(100% - var(--s) * 3) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(var(--s) * 3), 100% calc(var(--s) * 3),
+    100% calc(100% - var(--s) * 3), calc(100% - var(--s)) calc(100% - var(--s) * 3), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s) * 3) calc(100% - var(--s)), calc(100% - var(--s) * 3) 100%,
+    calc(var(--s) * 3) 100%, calc(var(--s) * 3) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 3), 0 calc(100% - var(--s) * 3),
+    0 calc(var(--s) * 3), var(--s) calc(var(--s) * 3), var(--s) var(--s), calc(var(--s) * 3) var(--s));
+}
+/* Sombra dura debajo de la mesa (capa aparte: un filtro repintaría todo) */
+.t-table::before { content: ''; --s: 6px; position: absolute; inset: 10px 4px -10px; background: rgba(10, 6, 20, 0.55); }
+
+/* Borde de tinta */
+.t-wrap {
+  --s: 6px;
+  position: relative;
+  margin: 0;
+  padding: var(--in);
+  background: var(--ink);
+}
+/* Riel de madera: veta horizontal, luz arriba-izquierda, sombra abajo */
+.t-rail {
+  --s: 5px;
+  position: absolute;
+  inset: 4px;
+  background:
+    linear-gradient(180deg, rgba(255, 226, 180, 0.16) 0 50%, rgba(0, 0, 0, 0.14) 50% 100%),
+    repeating-linear-gradient(0deg, var(--wood) 0 6px, var(--wood-d) 6px 8px, var(--wood) 8px 18px, var(--wood-l) 18px 20px, var(--wood) 20px 26px, var(--wood-d) 26px 28px, var(--wood) 28px 34px);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 226, 180, 0.35),
+    inset 4px 0 0 rgba(255, 226, 180, 0.18),
+    inset 0 -5px 0 rgba(30, 12, 6, 0.45),
+    inset -4px 0 0 rgba(30, 12, 6, 0.25);
+}
+/* Remaches de latón: esquinas y a la mitad de cada lado */
+.t-stud {
+  position: absolute;
+  width: 8px; height: 8px;
+  translate: -50% -50%;
+  background: var(--brass);
+  box-shadow: inset -2px -2px 0 var(--brass-d), inset 2px 2px 0 #fff0b8, 0 2px 0 var(--wood-dd);
+}
+.t-stud:nth-child(1) { left: calc(var(--R) / 2 + 2px); top: calc(var(--R) / 2 + 2px); }
+.t-stud:nth-child(2) { left: 50%; top: calc(var(--R) / 2 + 2px); }
+.t-stud:nth-child(3) { left: calc(100% - var(--R) / 2 - 2px); top: calc(var(--R) / 2 + 2px); }
+.t-stud:nth-child(4) { left: calc(100% - var(--R) / 2 - 2px); top: 50%; }
+.t-stud:nth-child(5) { left: calc(100% - var(--R) / 2 - 2px); top: calc(100% - var(--R) / 2 - 2px); }
+.t-stud:nth-child(6) { left: 50%; top: calc(100% - var(--R) / 2 - 2px); }
+.t-stud:nth-child(7) { left: calc(var(--R) / 2 + 2px); top: calc(100% - var(--R) / 2 - 2px); }
+.t-stud:nth-child(8) { left: calc(var(--R) / 2 + 2px); top: 50%; }
+
+/* Filete: tinta, latón, tinta y el paño adentro */
+.t-trim { --s: 4px; position: absolute; inset: calc(4px + var(--R)); background: var(--ink); }
+.t-trim::before { content: ''; --s: 4px; position: absolute; inset: 2px; background: var(--brass); box-shadow: inset 0 -2px 0 var(--brass-d); }
+.t-trim::after { content: ''; --s: 3px; position: absolute; inset: 5px; background: var(--ink); }
+
+/* Paño hundido: sombra dura arriba como si el riel la proyectara */
+.t-wrap .t-felt {
+  --s: 3px;
+  height: max(400px, calc(100dvh - 128px - var(--in) * 2));
+  box-shadow: inset 0 10px 0 rgba(10, 6, 20, 0.28), inset 6px 0 0 rgba(10, 6, 20, 0.14), inset -2px -2px 0 rgba(255, 246, 227, 0.06);
+}
+/* Costura discreta del paño */
+.t-wrap .t-felt::before {
+  content: '';
+  position: absolute;
+  inset: 12px 12px 10px;
+  pointer-events: none;
+  z-index: 0;
+  border: 2px dashed rgba(255, 246, 227, 0.1);
+}
+/* Mi turno: se enciende el filete dorado (el paño ya no lleva marco amarillo) */
+.t-wrap .t-felt::after { box-shadow: inset 0 0 0 4px rgba(244, 201, 93, 0.55), inset 0 0 26px 6px rgba(244, 201, 93, 0.18); }
+.t-wrap.my-turn .t-trim::before { background: #ffe08a; box-shadow: inset 0 -2px 0 var(--brass-d), 0 0 0 0 transparent; animation: trim-glow 1.4s ease-in-out infinite; }
+@keyframes trim-glow { 0%, 100% { background: #fff0b8; } 50% { background: var(--brass-d); } }
+.lite .t-wrap.my-turn .t-trim::before { animation: none; background: #fff0b8; }
+
+@media (max-width: 700px) {
+  .t-table { --R: 12px; --in: calc(3px + var(--R) + 6px); margin: 0 calc(var(--u) * -3) 8px; }
+  .t-table::before { inset: 6px 3px -6px; --s: 4px; }
+  .t-wrap { --s: 4px; }
+  .t-rail { --s: 3px; inset: 3px; }
+  .t-trim { inset: calc(3px + var(--R)); --s: 3px; }
+  .t-trim::before { --s: 3px; }
+  .t-trim::after { --s: 2px; }
+  .t-wrap .t-felt { --s: 2px; height: max(500px, calc(100dvh - 92px - var(--in) * 2)); }
+  .t-wrap .t-felt::before { inset: 7px; }
+  .t-stud { width: 6px; height: 6px; box-shadow: inset -2px -2px 0 var(--brass-d), 0 1px 0 var(--wood-dd); }
+  .t-stud:nth-child(2), .t-stud:nth-child(6) { display: none; }
+}
+
+/* =========================================================================
+   Centro v2: tapete rectangular escalonado, ficha de color y sentido,
+   etiquetas bajo cada montón y estado en placa legible.
+   ========================================================================= */
+.t-wrap .t-mat {
+  --s: 5px;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--pc) * 0.5);
+  padding: calc(var(--pc) * 0.42) calc(var(--pc) * 0.5) calc(var(--pc) * 0.2);
+}
+.t-wrap .t-mat::before, .t-wrap .t-mat::after {
+  content: '';
+  position: absolute;
+  clip-path: polygon(
+    calc(var(--s) * 3) 0, calc(100% - var(--s) * 3) 0, calc(100% - var(--s) * 3) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(var(--s) * 3), 100% calc(var(--s) * 3),
+    100% calc(100% - var(--s) * 3), calc(100% - var(--s)) calc(100% - var(--s) * 3), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s) * 3) calc(100% - var(--s)), calc(100% - var(--s) * 3) 100%,
+    calc(var(--s) * 3) 100%, calc(var(--s) * 3) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 3), 0 calc(100% - var(--s) * 3),
+    0 calc(var(--s) * 3), var(--s) calc(var(--s) * 3), var(--s) var(--s), calc(var(--s) * 3) var(--s));
+}
+/* Paño más oscuro y hundido */
+.t-wrap .t-mat::before {
+  inset: 0;
+  background:
+    repeating-conic-gradient(rgba(255, 246, 227, 0.035) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+    rgba(16, 10, 26, 0.42);
+  box-shadow: inset 0 8px 0 rgba(10, 6, 20, 0.3), inset 0 -3px 0 rgba(255, 246, 227, 0.08);
+}
+/* Costura del tapete */
+.t-wrap .t-mat::after {
+  --s: 3px;
+  inset: 8px;
+  background: none;
+  border: 2px dashed rgba(255, 246, 227, 0.16);
+  clip-path: none;
+}
+
+/* Cada montón con su etiqueta */
+.t-slot { position: relative; z-index: 1; display: grid; justify-items: center; gap: calc(var(--pc) * 0.2); }
+.t-slot-label {
+  font-family: var(--display);
+  font-size: clamp(10px, calc(var(--pc) * 0.13), 13px);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255, 246, 227, 0.7);
+  white-space: nowrap;
+}
+.t-slot-label b { color: var(--yellow); margin-left: 4px; }
+.t-mat .deck-btn { display: block; }
+.t-mat .deck-btn .stack { display: block; }
+.t-mat .discard-pile { aspect-ratio: 5 / 7; }
+
+/* Ficha montada sobre el borde de arriba: color que se pide y sentido */
+.t-chip {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 0;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 0 0 2px var(--cc), 0 4px 0 2px rgba(10, 6, 20, 0.35);
+  white-space: nowrap;
+  transition: box-shadow 0.3s ease;
+}
+.t-chip-color { display: inline-flex; align-items: center; gap: 7px; }
+.t-chip-color i { width: 12px; height: 12px; background: var(--cc); box-shadow: 0 0 0 2px var(--cream); }
+.t-chip-color b { font-family: var(--display); font-weight: 400; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.t-chip.c-w .t-chip-color { display: none; }
+.t-chip-dir { display: grid; place-items: center; padding-left: 10px; box-shadow: -2px 0 0 rgba(255, 246, 227, 0.2); }
+/* El sprite apunta a contrarreloj; normal (horario) va volteado */
+.t-chip-dir .spr { transform: scaleX(-1); transition: transform 0.4s ease; }
+.t-chip.rev .t-chip-dir .spr { transform: scaleX(1); }
+
+/* Estado en placa oscura: se lee sobre cualquier color de mesa */
+.t-wrap .t-status {
+  padding: 6px 16px 7px;
+  background: rgba(16, 10, 26, 0.55);
+  box-shadow: 0 0 0 2px rgba(16, 10, 26, 0.55);
+  min-width: min(100%, 260px);
+}
+.t-wrap .t-status .turn-msg { font-size: 18px; text-shadow: 2px 2px 0 var(--ink); }
+.t-wrap .t-status .event { opacity: 0.8; }
+.t-wrap .t-status .event:empty { display: none; }
+
+@media (max-width: 700px) {
+  .t-wrap .t-mat { --s: 4px; gap: calc(var(--pc) * 0.4); padding: calc(var(--pc) * 0.38) calc(var(--pc) * 0.36) calc(var(--pc) * 0.18); }
+  .t-wrap .t-mat::after { inset: 6px; }
+  .t-chip { gap: 8px; padding: 4px 8px; }
+  .t-chip-color b { font-size: 11px; }
+  .t-wrap .t-status .turn-msg { font-size: 16px; }
+  .t-wrap .t-status { padding: 5px 12px 6px; }
+}
+/* Centro v2: el mazo apilado no tapa su etiqueta y el centro crece en pantallas grandes */
+.t-mat .deck-btn { padding: 0 8px 10px 0; }
+.t-slot { gap: calc(var(--pc) * 0.12 + 4px); }
+.t-felt { --pc: clamp(50px, 14cqh, 116px); }
+@media (max-width: 700px) { .t-felt { --pc: clamp(60px, 23cqw, 100px); } }
+/* El aviso de turno entra con un saltito pero sin volverse transparente: siempre se lee */
+.t-status .turn-msg, .t-wrap .t-status .turn-msg { animation: msg-in 0.25s ease-out both; }
+@keyframes msg-in { from { translate: 0 6px; } to { translate: 0 0; } }
+.t-wrap .t-mat { align-items: stretch; }
+.t-slot { grid-template-rows: 1fr auto; align-items: center; }
+
+/* =========================================================================
+   Chat flotante (Pizarrón) en toda la sala
+   ========================================================================= */
+#chat[hidden] { display: none; }
+.chat-fab {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px var(--ink), inset 0 -5px 0 var(--teal-d), 0 6px 0 3px rgba(10, 6, 20, 0.4);
+  transition: translate 0.1s ease-out;
+}
+.chat-fab:hover { translate: 0 -2px; }
+.chat-fab:active { translate: 0 2px; }
+.chat-fab .spr { margin-top: -3px; }
+#chat.open .chat-fab { background: var(--teal-d); box-shadow: 0 0 0 3px var(--ink), inset 0 5px 0 rgba(10, 6, 20, 0.25); }
+.chat-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  min-width: 22px;
+  padding: 2px 5px;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--cream);
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: pop-in 0.3s ease-out both;
+}
+.chat-badge[hidden] { display: none; }
+
+/* Vista previa del último mensaje junto al botón */
+.chat-peek { position: fixed; right: calc(max(14px, env(safe-area-inset-right)) + 72px); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 70; max-width: min(320px, calc(100vw - 110px)); }
+.chat-peek-msg {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  background: var(--cream); color: var(--ink);
+  font-size: 14px;
+  box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px rgba(10, 6, 20, 0.35);
+  cursor: pointer;
+  animation: pop-in 0.25s ease-out both;
+}
+.chat-peek-msg span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.chat-peek-msg b { color: var(--ink-2); }
+
+/* Panel */
+.chat-panel {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px);
+  z-index: 71;
+  width: min(340px, calc(100vw - 28px));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 10px;
+  max-height: min(460px, calc(100dvh - 120px));
+  background: #8a5432;
+  box-shadow: 0 0 0 3px var(--ink), inset 0 3px 0 rgba(255, 226, 180, 0.3), inset 0 -4px 0 rgba(30, 12, 6, 0.4), 0 8px 0 3px rgba(10, 6, 20, 0.4);
+  animation: chat-in 0.18s ease-out both;
+}
+.chat-panel[hidden] { display: none; }
+@keyframes chat-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+.chat-head { display: flex; align-items: center; justify-content: space-between; color: var(--cream); padding: 0 2px; }
+.chat-head b { font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: 1px; text-shadow: 2px 2px 0 var(--ink); }
+.chat-x { border: 0; cursor: pointer; width: 28px; height: 26px; font: 700 14px var(--body); color: var(--cream); background: var(--ink); }
+.chat-x:hover { background: var(--red); }
+.chat-panel .chat-log { margin: 3px; max-height: none; min-height: 140px; font-size: 14px; }
+.chat-panel .chat-log .m .spr { flex: none; margin-top: 2px; }
+.chat-panel .chat-log .m div { overflow-wrap: anywhere; }
+.chat-quick { display: flex; gap: 6px; overflow-x: auto; padding: 3px 3px 4px; scrollbar-width: none; }
+.chat-quick::-webkit-scrollbar { display: none; }
+.chat-quick button {
+  flex: none; border: 0; cursor: pointer;
+  padding: 4px 8px;
+  font: 13px var(--body);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 var(--paper-3);
+}
+.chat-quick button:hover { background: var(--yellow); }
+.chat-quick button:active { translate: 0 1px; }
+.chat-panel .chat-form { margin: 0 3px 3px; }
+.chat-panel .chat-form .field { font-size: 15px; min-width: 0; flex: 1; }
+
+/* Celular: hoja desde abajo, a todo lo ancho */
+@media (max-width: 700px) {
+  .chat-fab { width: 50px; height: 46px; }
+  .chat-panel { left: 8px; right: 8px; width: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 60px); max-height: min(60dvh, 420px); }
+  .chat-panel .chat-log { min-height: 110px; }
+  .chat-panel .chat-form .field { font-size: 16px; } /* 16px: iOS no hace zoom al escribir */
+}
+
+/* Globo de diálogo sobre la placa de quien escribe (Ocho Loco) */
+.t-say {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  translate: -50% 0;
+  z-index: 20;
+  width: max-content;
+  max-width: 190px;
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px rgba(10, 6, 20, 0.3);
+  pointer-events: none;
+  animation: say-in 0.25s ease-out both, say-out 0.4s ease-in 4.1s both;
+}
+.t-say::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  top: calc(100% + 3px);
+  width: 12px;
+  height: 9px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+@keyframes say-in { from { opacity: 0; scale: 0.7; translate: -50% 8px; } to { opacity: 1; scale: 1; translate: -50% 0; } }
+@keyframes say-out { to { opacity: 0; translate: -50% -6px; } }
+/* El de arriba habla hacia un lado (arriba no hay espacio) */
+.t-seat.at-top .t-say { left: calc(100% + 14px); bottom: auto; top: 50%; translate: 0 -50%; animation-name: say-in-side, say-out-side; }
+.t-seat.at-top .t-say::after { left: -12px; top: calc(50% - 6px); width: 9px; height: 12px; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+@keyframes say-in-side { from { opacity: 0; scale: 0.7; translate: -8px -50%; } to { opacity: 1; scale: 1; translate: 0 -50%; } }
+@keyframes say-out-side { to { opacity: 0; translate: 0 -60%; } }
+@media (max-width: 700px) {
+  /* Arriba en celular los asientos van en las esquinas: el globo sale hacia abajo */
+  .t-seat.at-top .t-say, .t-seat.at-left .t-say, .t-seat.at-right .t-say {
+    left: 50%; top: calc(100% + 12px); bottom: auto; translate: -50% 0; max-width: 150px;
+    animation-name: say-in, say-out;
+  }
+  .t-seat.at-left .t-say { left: 0; translate: 0 0; animation-name: say-in-l, say-out-l; }
+  .t-seat.at-right .t-say { left: auto; right: 0; translate: 0 0; animation-name: say-in-l, say-out-l; }
+  .t-seat.at-top .t-say::after, .t-seat.at-left .t-say::after, .t-seat.at-right .t-say::after {
+    left: calc(50% - 6px); top: -12px; width: 12px; height: 9px; clip-path: polygon(0 100%, 100% 100%, 50% 0);
+  }
+  .t-seat.at-left .t-say::after { left: 24px; }
+  .t-seat.at-right .t-say::after { left: auto; right: 24px; }
+  .t-say { font-size: 13px; }
+}
+@keyframes say-in-l { from { opacity: 0; scale: 0.7; } to { opacity: 1; scale: 1; } }
+@keyframes say-out-l { to { opacity: 0; } }
+.lite .t-say { animation: say-out-l 0.3s ease-in 4.1s both; }
+/* Globo: piquito proporcional a la separación de la placa */
+.t-say { --gap: 18px; bottom: calc(100% + var(--gap)); }
+.t-say::after { left: calc(50% - 8px); top: calc(100% + 3px); width: 16px; height: calc(var(--gap) - 4px); }
+.t-me .t-say { --gap: 26px; }
+.t-seat.at-top .t-say { left: calc(100% + var(--gap)); bottom: auto; }
+.t-seat.at-top .t-say::after { left: calc(-1 * var(--gap) + 1px); top: calc(50% - 8px); width: calc(var(--gap) - 4px); height: 16px; }
+@media (max-width: 700px) {
+  .t-seat.at-top .t-say, .t-seat.at-left .t-say, .t-seat.at-right .t-say { top: calc(100% + var(--gap)); bottom: auto; }
+  .t-seat.at-top .t-say { left: 50%; }
+  .t-seat.at-top .t-say::after, .t-seat.at-left .t-say::after, .t-seat.at-right .t-say::after {
+    top: calc(-1 * var(--gap) + 1px); left: calc(50% - 8px); width: 16px; height: calc(var(--gap) - 4px);
+  }
+  .t-seat.at-left .t-say::after { left: 24px; }
+  .t-seat.at-right .t-say::after { left: auto; right: 24px; }
+}
+/* La barra fija de Basta deja lugar al botón del chat */
+@media (max-width: 1100px) {
+  body:has(#chat:not([hidden])) .ready-dock { padding-right: 76px; }
+}
+@media (max-width: 700px) {
+  body:has(#chat:not([hidden])) .ready-dock { padding-right: 64px; }
+}
+
+/* =========================================================================
+   Quién sigue y reloj del turno
+   ========================================================================= */
+/* "Sigue": etiqueta discreta en la placa del próximo (la de Turno es roja) */
+.t-next {
+  position: absolute; top: -12px; right: -8px;
+  padding: 1px 7px;
+  font-size: 11px; font-weight: 700;
+  color: var(--ink); background: var(--cream);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.t-seat:not(.next) .t-next, .t-plate.me:not(.next) .t-next { display: none; }
+.t-seat.next .t-plate, .t-plate.me.next { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px rgba(255, 246, 227, 0.55), 0 6px 0 3px rgba(0, 0, 0, 0.3); }
+
+/* Reloj: aparece en la placa del turno cuando quedan pocos segundos */
+.t-clock {
+  position: absolute; left: -10px; top: -12px;
+  display: none; align-items: center; gap: 3px;
+  padding: 1px 6px 1px 4px;
+  font-size: 12px; font-weight: 700;
+  color: var(--cream); background: var(--ink);
+  box-shadow: 0 0 0 2px var(--cream);
+}
+.t-clock.on { display: inline-flex; }
+.t-clock .spr { filter: brightness(1.6); }
+.t-clock.hurry { background: var(--red); animation: hint-flash 0.5s ease-in-out infinite; }
+.lite .t-clock.hurry { animation: none; }
+.clock-hint:empty { display: none; }
+.clock-hint { font-size: 13px; color: var(--cream); }
+.clock-hint b { color: var(--yellow); }
+
+/* Chat: frases rápidas sin abrir el panel y botón de silencio */
+.chat-qbtn {
+  position: fixed;
+  right: calc(max(14px, env(safe-area-inset-right)) + 9px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 66px);
+  z-index: 70;
+  display: grid; place-items: center;
+  width: 40px; height: 38px; padding: 0; border: 0; cursor: pointer;
+  background: var(--ink-2);
+  box-shadow: 0 0 0 3px var(--ink), inset 0 -4px 0 var(--ink), 0 5px 0 3px rgba(10, 6, 20, 0.35);
+  transition: translate 0.1s ease-out;
+}
+.chat-qbtn:hover { translate: 0 -2px; }
+#chat.quick .chat-qbtn { background: var(--ink); }
+#chat.open .chat-qbtn { display: none; }
+.chat-quickbar {
+  position: fixed;
+  right: calc(max(14px, env(safe-area-inset-right)) + 60px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px);
+  z-index: 71;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.chat-quickbar[hidden] { display: none; }
+.chat-quickbar button {
+  border: 0; cursor: pointer;
+  padding: 7px 12px;
+  font: 15px var(--body);
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow: 0 0 0 3px var(--ink), inset 0 -3px 0 var(--paper-3), 0 4px 0 3px rgba(10, 6, 20, 0.3);
+  animation: pop-in 0.18s ease-out both;
+}
+.chat-quickbar button:nth-child(2) { animation-delay: 0.03s; }
+.chat-quickbar button:nth-child(3) { animation-delay: 0.06s; }
+.chat-quickbar button:nth-child(4) { animation-delay: 0.09s; }
+.chat-quickbar button:nth-child(5) { animation-delay: 0.12s; }
+.chat-quickbar button:hover { background: var(--yellow); }
+.chat-head-btns { display: flex; gap: 6px; align-items: center; }
+.chat-mute {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 26px; padding: 0 8px; border: 0; cursor: pointer;
+  font: 12px var(--body); color: var(--cream); background: var(--ink);
+}
+.chat-mute .spr { filter: brightness(1.6); }
+.chat-mute[aria-pressed='true'] { background: var(--red-d); }
+#chat.muted .chat-fab::after {
+  content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 4px;
+  background: var(--red); box-shadow: 0 0 0 2px var(--ink); rotate: -30deg;
+}
+@media (max-width: 700px) {
+  .chat-qbtn { right: calc(max(14px, env(safe-area-inset-right)) + 6px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px); width: 38px; height: 34px; }
+  .chat-quickbar { right: calc(max(14px, env(safe-area-inset-right)) + 54px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); }
+  .chat-quickbar button { font-size: 15px; padding: 8px 12px; }
+}
+/* Tiny5 es un poco más ancha: más espacio para el nombre */
+.t-name { width: max-content; max-width: 150px; }
+@media (max-width: 700px) { .t-name { max-width: 96px; } }
+
+/* =========================================================================
+   Pantallas bajas: que nada se encime
+   ========================================================================= */
+/* Espacio para la ficha que va montada sobre el tapete */
+.t-wrap .t-mat { margin-top: 14px; }
+/* El aviso del reloj ocupa el lugar de la línea del último evento */
+.t-status:has(.clock-hint:not(:empty)) .event { display: none; }
+
+/* Mesa ancha y baja (laptops): estado y botones a un lado del tapete */
+@container (min-aspect-ratio: 19 / 10) {
+  .t-center {
+    display: grid;
+    grid-template-columns: auto minmax(0, 300px);
+    grid-template-areas: 'mat status' 'mat actions' 'mat hint';
+    align-content: center;
+    align-items: center;
+    column-gap: 3cqw;
+    row-gap: 1.6cqh;
+  }
+  .t-center > .t-mat { grid-area: mat; }
+  .t-center > .t-status { grid-area: status; align-self: end; }
+  .t-center > .t-actions { grid-area: actions; }
+  .t-center > .t-hint { grid-area: hint; align-self: start; }
+  .t-wrap .t-status { min-width: 0; }
+}
+
+/* Celular bajo: el centro se encoge según la altura */
+@media (max-width: 700px) {
+  .t-felt { --pc: clamp(52px, min(23cqw, 14cqh), 100px); }
+  @container (max-height: 560px) {
+    .t-wrap .t-mat { padding-top: calc(var(--pc) * 0.3); padding-bottom: calc(var(--pc) * 0.14); }
+    .t-center { gap: 1.4cqh; }
+    .t-wrap .t-status { padding: 4px 10px 5px; }
+    .t-wrap .t-status .turn-msg { font-size: 15px; }
+    .t-status .event, .clock-hint { font-size: 12px; }
+    .t-actions .btn { height: 36px; }
+  }
+}
+/* Celular de poca altura: sin abanicos (la placa ya dice cuántas cartas) y centro compacto */
+@media (max-width: 700px) {
+  @container (max-height: 640px) {
+    .t-seat .t-fan { display: none; }
+    .t-seat.at-left, .t-seat.at-right, .t-seat.at-top { gap: 0; }
+  }
+}
+@media (max-width: 700px) {
+  .t-felt[data-n='2'] { --pc: clamp(56px, min(26cqw, 15cqh), 110px); }
+}
+/* La altura de la mesa manda en celulares muy chicos (el contenedor es la mesa) */
+@media (max-width: 700px) and (max-height: 680px) {
+  .t-felt, .t-felt[data-n='2'] { --pc: clamp(48px, min(22cqw, 12cqh), 100px); --hc: clamp(42px, 15cqw, 64px); }
+}
+@media (max-width: 700px) {
+  /* En celular la estrellita va junto al botón del chat (encima tapaba la mano) */
+  .chat-qbtn { right: calc(max(14px, env(safe-area-inset-right)) + 60px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px); }
+  .chat-quickbar { right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px); }
+  body:has(#chat:not([hidden])) .ready-dock { padding-right: 112px; }
+}
+/* El de arriba "piensa" a un lado de su placa: abajo van su abanico y la ficha del centro */
+.t-seat.at-top .t-think { left: auto; right: calc(100% + 8px); top: 50%; bottom: auto; translate: 0 -50%; }

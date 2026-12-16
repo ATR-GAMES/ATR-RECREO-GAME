@@ -2,6 +2,7 @@ import { startScene, spr } from './pixel.js';
 import { sfx } from './sfx.js';
 import { esc, patch, toast } from './ui.js';
 import { createNet, isConfigured } from './net.js';
+import { initChat, updateChat } from './chat.js';
 import * as Home from './screens/home.js';
 import * as Lobby from './screens/lobby.js';
 import * as Basta from './screens/basta.js';
@@ -174,7 +175,7 @@ function renderTopbar() {
   const html = s
     ? `<span class="brand logo">RECREO</span>
        <div class="row nowrap gap-s">
-         <button class="btn code-chip" data-copy-code title="Toca para copiar el enlace de invitación">
+         <button class="btn code-chip" data-copy-code title="Toca para copiar el código">
            <span class="k">Código<span class="k-long"> de sala</span></span>
            <b>${esc(s.code)}</b>
          </button>
@@ -189,10 +190,10 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-mute],[data-leave],[data-copy-code]');
   if (!t) return;
   if (t.hasAttribute('data-copy-code')) {
-    const link = api.inviteLink();
-    (navigator.clipboard?.writeText(link) || Promise.reject()).catch(() => prompt('Copia este enlace:', link));
+    const code = api.state.code;
+    (navigator.clipboard?.writeText(code) || Promise.reject()).catch(() => prompt('Copia este código:', code));
     sfx.pop();
-    toast(`Enlace de la sala ${api.state.code} copiado. Mándaselo a tus amigos`);
+    toast(`Código ${code} copiado`);
     return;
   }
   if (t.hasAttribute('data-mute')) {
@@ -224,9 +225,11 @@ function render() {
     current = view;
   }
   current.screen.update?.(api);
+  updateChat();
 }
 
 api.rerender = render;
+initChat(api);
 render();
 boot();
 

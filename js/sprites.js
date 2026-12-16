@@ -420,6 +420,17 @@ const ITEMS = {
       '.....ooo.....',
     ],
   },
+  globo: {
+    rows: [
+      '.ooooooooo.',
+      'owwwwwwwwwo',
+      'owkwwkwwkwo',
+      'owwwwwwwwwo',
+      '.oowwooooo.',
+      '..owo......',
+      '..oo.......',
+    ],
+  },
   cartas: {
     pal: { r: '#d95b43', b: '#3d6e9e' },
     rows: [

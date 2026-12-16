@@ -4,6 +4,7 @@ import { sfx } from '../sfx.js';
 import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js';
 import { wireInvite, updateInvite } from './lobby.js';
 import { COLOR_NAMES, cardPoints } from '../games/ocho-engine.js';
+import { setBubbleHandler } from '../chat.js';
 
 // Las animaciones son parte del juego (avisan qué pasó), así que van siempre.
 const calm = () => false;
@@ -32,6 +33,8 @@ function setLite(v) {
 
 // Al terminar la mano, la mesa se queda un momento para ver la última carta.
 const HOLD_MS = 1800;
+// El reloj del turno se ve cuando quedan estos segundos o menos.
+const CLOCK_SHOW_S = 15;
 let hold = { hand: null, until: 0 };
 
 const PHASE_GROUP = { setup: 'setup', playing: 'play', handEnd: 'handEnd', final: 'final' };
@@ -120,6 +123,11 @@ function describe(ev, s) {
       return `${nm(ev.by)} ${ev.by === s.me ? 'gritaste' : 'gritó'} ¡Última!`;
     case 'caught':
       return `${nm(ev.by)} ${ev.by === s.me ? 'cachaste' : 'cachó'} a ${nm(ev.target)} sin gritar: +2 cartas.`;
+    case 'timeout': {
+      const took = ev.n > 0 ? ` ${ev.by === s.me ? 'robaste' : 'robó'} ${ev.n === 1 ? '1 carta' : `${ev.n} cartas`} y` : '';
+      if (ev.off) return `${nm(ev.by)} no está:${took} se le pasó el turno.`;
+      return ev.by === s.me ? `Se acabó tu tiempo:${took} pasaste.` : `A ${nm(ev.by)} se le acabó el tiempo:${took} pasó.`;
+    }
     case 'challenge':
       return ev.won
         ? `${nm(ev.by)} ${ev.by === s.me ? 'desafiaste' : 'desafió'} el +4 y ${ev.by === s.me ? 'ganaste' : 'ganó'}: ${nm(ev.target)} ${ev.target === s.me ? 'robas' : 'roba'} 4.`
@@ -247,25 +255,36 @@ views.play = {
     this.goneRects = new Map();
     checkLite();
     el.innerHTML = `
+      <div class="t-table">
       <div class="t-wrap">
+        <div class="t-rail" aria-hidden="true">${'<i class="t-stud"></i>'.repeat(8)}</div>
+        <div class="t-trim" aria-hidden="true"></div>
         <div class="t-felt" data-felt>
           <div class="t-seats" data-seats></div>
           <div class="t-fx" data-fx></div>
           <div class="t-center">
             <div class="t-mat">
-              <button class="deck-btn" data-draw aria-label="Robar">
-                <span class="stack">${backHTML()}${backHTML()}${backHTML()}${backHTML()}</span>
-                <span class="deck-n" data-deckn></span>
-              </button>
-              <div class="discard">
-                <span class="dir-arrow top">${spr('flecha', 2)}</span>
-                <div class="discard-pile" data-top></div>
-                <span class="dir-arrow bottom">${spr('flecha', 2)}</span>
+              <div class="t-chip" data-chip>
+                <span class="t-chip-color"><i></i><b data-colorname></b></span>
+                <span class="t-chip-dir" data-dir title="Sentido del turno">${spr('reversa', 1)}</span>
+              </div>
+              <div class="t-slot">
+                <button class="deck-btn" data-draw aria-label="Robar">
+                  <span class="stack">${backHTML()}${backHTML()}${backHTML()}${backHTML()}</span>
+                </button>
+                <span class="t-slot-label">Mazo <b data-deckn></b></span>
+              </div>
+              <div class="t-slot">
+                <div class="discard">
+                  <div class="discard-pile" data-top></div>
+                </div>
+                <span class="t-slot-label">Pila</span>
               </div>
             </div>
             <div class="t-status">
               <div class="turn-msg" data-turn></div>
               <div class="event" data-event></div>
+              <div class="clock-hint" data-clockhint></div>
             </div>
             <div class="t-actions" data-mybtns></div>
             <div class="t-hint" data-hint></div>
@@ -276,10 +295,17 @@ views.play = {
           </div>
         </div>
       </div>
+      </div>
       <div data-picker></div>`;
 
     this.onResize = () => this.layoutHand(el);
     window.addEventListener('resize', this.onResize);
+    // Reloj del turno: se actualiza solo, sin redibujar la mesa.
+    this.api = api;
+    this.lastSec = null;
+    this.clock = setInterval(() => this.tick(), 250);
+    // Los mensajes del chat salen como globo junto a la placa de quien habla.
+    setBubbleHandler((m) => this.say(el, m));
 
     el.addEventListener('click', (e) => {
       const g = api.state.game;
@@ -340,6 +366,44 @@ views.play = {
 
   unmount() {
     window.removeEventListener('resize', this.onResize);
+    clearInterval(this.clock);
+    setBubbleHandler(null);
+  },
+
+  // Muestra los segundos que le quedan al del turno cuando ya va siendo poco.
+  tick() {
+    const el = document.getElementById('screen');
+    if (!el || !this.s) return;
+    const g = this.s.game;
+    const left = this.turnEndsAt ? Math.max(0, Math.ceil((this.turnEndsAt - this.api.serverNow()) / 1000)) : null;
+    const show = left != null && left <= CLOCK_SHOW_S;
+    const plate = g.current === this.s.me ? el.querySelector('.t-me .t-plate') : el.querySelector(`.t-seat[data-pid="${g.current}"] .t-plate`);
+    for (const c of el.querySelectorAll('.t-clock.on')) if (!plate || !plate.contains(c)) c.classList.remove('on', 'hurry');
+    const clock = plate?.querySelector('.t-clock');
+    if (clock) {
+      clock.classList.toggle('on', show);
+      clock.classList.toggle('hurry', show && left <= 5);
+      if (show) patch(clock, `${spr('reloj', 1)}${left}`);
+    }
+    // En mi turno: aviso en el estado y un tic en los últimos 5 segundos.
+    const hint = el.querySelector('[data-clockhint]');
+    const mineNow = g.myTurn && show;
+    if (hint) patch(hint, mineNow ? `Te quedan <b>${left} s</b>: si no juegas, robas y pasas.` : '');
+    if (mineNow && left <= 5 && left > 0 && left !== this.lastSec) sfx.tick();
+    this.lastSec = left;
+  },
+
+  say(el, m) {
+    const me = this.s?.me;
+    const plate = m.pid === me ? el.querySelector('.t-me .t-plate') : el.querySelector(`.t-seat[data-pid="${m.pid}"] .t-plate`);
+    if (!plate) return false;
+    plate.querySelector('.t-say')?.remove();
+    const b = document.createElement('span');
+    b.className = 't-say';
+    b.textContent = m.text;
+    plate.appendChild(b);
+    setTimeout(() => b.remove(), 4500);
+    return true;
   },
 
   showPicker(el) {
@@ -385,7 +449,8 @@ views.play = {
         <div class="t-plate">
           <span class="t-av">${spr(p.avatar, 3)}</span>
           <span class="t-info"><span class="t-name">${esc(p.name)}</span><span class="t-count"></span></span>
-          <span class="t-turn">Turno</span><span class="t-think"><i></i><i></i><i></i></span>
+          <span class="t-turn">Turno</span><span class="t-next">Sigue</span><span class="t-think"><i></i><i></i><i></i></span>
+          <span class="t-clock" aria-live="off"></span>
         </div>
         <div class="t-fan"><div class="t-fan-in"></div></div>
         <div class="t-extra"></div>`;
@@ -393,7 +458,7 @@ views.play = {
       this.seatEls.set(id, node);
     }
     const n = g.counts[id] ?? 0;
-    const cls = `t-seat at-${pos}${id === g.current && g.phase === 'playing' ? ' cur' : ''}${p.online ? '' : ' off'}`;
+    const cls = `t-seat at-${pos}${id === g.current && g.phase === 'playing' ? ' cur' : ''}${id === this.nextId ? ' next' : ''}${p.online ? '' : ' off'}`;
     if (node.className !== cls) node.className = cls;
     patch(node.querySelector('.t-count'), `${n} ${n === 1 ? 'carta' : 'cartas'}`);
     // Abanico: sólo se agregan o quitan reversos, y se reacomoda el giro.
@@ -420,11 +485,13 @@ views.play = {
       box.innerHTML = `<div class="t-plate me">
           <span class="t-av">${spr(meP.avatar, 3)}</span>
           <span class="t-info"><span class="t-name">Tú</span><span class="t-count"></span></span>
-          <span class="t-turn">Turno</span>
+          <span class="t-turn">Turno</span><span class="t-next">Sigues</span>
+          <span class="t-clock" aria-live="off"></span>
         </div><div class="t-extra"></div>`;
     }
     const n = g.myHand.length;
     box.querySelector('.t-plate').classList.toggle('cur', g.myTurn);
+    box.querySelector('.t-plate').classList.toggle('next', me === this.nextId);
     patch(box.querySelector('.t-count'), `${n} ${n === 1 ? 'carta' : 'cartas'}`);
     patch(box.querySelector('.t-extra'), n === 1 && g.declared.includes(me) ? '<span class="otag">¡Última!</span>' : '');
   },
@@ -616,6 +683,9 @@ views.play = {
         this.flyBacks(deck, this.spotOf(el, ev.by, me), 6);
         sfx.lock();
       }
+    } else if (ev.t === 'timeout') {
+      if (ev.by === me) this.callout(el, '¡Se acabó tu tiempo!', 'c-r');
+      if (ev.n > 0 && ev.by !== me) this.flyBacks(deck, this.spotOf(el, ev.by, me), ev.n);
     } else if (ev.t === 'last') {
       this.callout(el, '¡Última!', 'c-y');
     } else if (ev.t === 'caught') {
@@ -675,6 +745,11 @@ views.play = {
     const others = mine >= 0 ? [...roster.slice(mine + 1), ...roster.slice(0, mine)] : roster.slice();
     const k = others.length;
     const layout = k === 1 ? ['top'] : k === 2 ? ['left', 'right'] : ['left', 'top', 'right'];
+    // Quién sigue después del turno actual (según el sentido).
+    const rn = roster.length;
+    this.nextId = g.phase === 'playing' && rn > 1 && g.turn != null ? roster[(((g.turn + g.dir) % rn) + rn) % rn] : null;
+    if (this.nextId === g.current) this.nextId = null;
+    this.turnEndsAt = g.phase === 'playing' ? g.turnEndsAt || null : null;
     const felt = el.querySelector('[data-felt]');
     felt.dataset.n = String(k + (mine >= 0 ? 1 : 0));
     const seatsEl = el.querySelector('[data-seats]');
@@ -705,6 +780,10 @@ views.play = {
     felt.classList.remove('glow-r', 'glow-y', 'glow-g', 'glow-b');
     if (g.color) felt.classList.add(`glow-${g.color}`);
     el.querySelector('.discard').classList.toggle('rev', g.dir < 0);
+    const chip = el.querySelector('[data-chip]');
+    chip.className = `t-chip c-${g.color || 'w'}${g.dir < 0 ? ' rev' : ''}`;
+    patch(el.querySelector('[data-colorname]'), g.color ? COLOR_NAMES[g.color] : '');
+    el.querySelector('[data-dir]').title = g.dir < 0 ? 'Sentido: al revés' : 'Sentido: normal';
 
     const cur = playerById(s, g.current);
     let msg;
@@ -714,7 +793,7 @@ views.play = {
     else if (g.myTurn && g.drawnId != null) msg = '<b>Robaste una que sirve.</b> Tírala o pasa.';
     else if (g.myTurn) msg = '<b>¡Te toca!</b>';
     else msg = `Turno de <b>${esc(cur.name)}</b>${g.pending ? ` · debe +${g.pending}` : ''}`;
-    patch(el.querySelector('[data-turn]'), `<span class="dot c-${g.color}"></span>${msg}`);
+    patch(el.querySelector('[data-turn]'), msg);
     patch(el.querySelector('[data-event]'), describe(g.event, s));
 
     const n = g.myHand.length;
@@ -756,8 +835,10 @@ views.play = {
     this.syncHand(el, handEl, g);
     handEl.classList.toggle('my', g.myTurn);
     felt.classList.toggle('my-turn', g.myTurn);
+    el.querySelector('.t-wrap')?.classList.toggle('my-turn', g.myTurn);
     el.querySelector('.t-me')?.classList.toggle('my', g.myTurn);
 
+    this.tick(); // reloj del turno, ya con las placas dibujadas
     if (this.first && g.event?.t === 'deal') this.dealFx(el, g, me, others);
     if (fresh) this.animateEvent(el, g, me, prevIds);
     if (turnStarts) setTimeout(() => this.myTurnFx(el, g), this.first ? 900 : fresh ? 380 : 0);

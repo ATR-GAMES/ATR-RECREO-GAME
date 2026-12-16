@@ -12,8 +12,9 @@ export const COLOR_NAMES = { r: 'rojo', y: 'amarillo', g: 'verde', b: 'azul' };
 // Valores: 0-9, S = salta, R = reversa, D = +2, W = comodín, F = +4
 const ACTIONS = ['S', 'R', 'D'];
 const HAND_SIZE = 7;
-const AUTO_PASS_MS = 12000;
-export const MAX_SEATS = 4; // si al que le toca se desconecta, se le salta tras este tiempo
+const AUTO_PASS_MS = 12000; // si al que le toca se desconecta, se le salta tras este tiempo
+export const TURN_MS = 40000; // tiempo para jugar estando conectado; luego roba y pasa solo
+export const MAX_SEATS = 4;
 
 export function defaultSettings() {
   return {
@@ -401,22 +402,36 @@ export class Ocho {
     this.settings = s;
   }
 
-  // Si al que le toca se desconecta, se le pasa el turno (roba lo que deba) tras un rato.
+  // Reloj del turno: quien no juega a tiempo roba lo que deba y pasa solo. Si se
+  // desconectó, se le salta antes (AUTO_PASS_MS); si sigue conectado, tiene TURN_MS.
   watchTurn() {
     this.clearTimer();
+    this.turnEndsAt = null;
+    this.watching = null;
     if (this.phase !== 'playing') return;
     const id = this.current;
-    if (this.room.isConnected(id)) return;
-    this.later(AUTO_PASS_MS, () => {
-      if (this.phase !== 'playing' || this.current !== id || this.room.isConnected(id)) return;
-      if (this.drawnId != null) return this.pass(id);
-      this.draw(id);
-      if (this.current === id && this.drawnId != null) this.pass(id);
+    const on = this.room.isConnected(id);
+    const ms = on ? TURN_MS : AUTO_PASS_MS;
+    this.watching = { id, on };
+    this.turnEndsAt = this.room.now() + ms;
+    this.later(ms, () => {
+      if (this.phase !== 'playing' || this.current !== id) return;
+      const before = this.hands[id]?.length || 0;
+      if (this.drawnId != null) this.pass(id);
+      else {
+        this.draw(id);
+        if (this.current === id && this.drawnId != null) this.pass(id);
+      }
+      this.event = { t: 'timeout', by: id, n: (this.hands[id]?.length || 0) - before, off: !on };
     });
   }
+  // Si el del turno se desconecta (o vuelve), el reloj se ajusta.
   onPresence() {
-    if (this.phase === 'playing' && !this.timer) this.watchTurn();
-    return false;
+    if (this.phase !== 'playing') return false;
+    const id = this.current;
+    if (this.timer && this.watching?.id === id && this.watching.on === this.room.isConnected(id)) return false;
+    this.watchTurn();
+    return true;
   }
   resume() {
     this.watchTurn();
@@ -463,6 +478,7 @@ export class Ocho {
       event: this.event,
       canChallenge: !!this.f4, // sólo si se puede desafiar (no dice si fue legal)
       deckCount: this.deck.length,
+      turnEndsAt: this.turnEndsAt || null,
       totals: this.totals,
       result: this.result,
     };
