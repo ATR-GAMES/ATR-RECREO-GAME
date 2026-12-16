@@ -67,6 +67,18 @@ export const sfx = {
     tone(1175, 0.18, { at: 0.27, vol: 0.05, type: 'triangle' });
   },
   draw: () => tone(240, 0.06, { slide: 200, vol: 0.04, type: 'triangle' }),
+  // Guerra naval: chapuzón (agua), golpe (tocado) y hundimiento.
+  splash: () => {
+    tone(700, 0.12, { slide: -500, vol: 0.04, type: 'triangle' });
+    tone(300, 0.1, { at: 0.06, slide: -150, vol: 0.03, type: 'sine' });
+  },
+  boom: () => {
+    tone(160, 0.22, { slide: -110, vol: 0.08 });
+    tone(90, 0.3, { at: 0.04, slide: -40, vol: 0.06, type: 'sawtooth' });
+  },
+  sink: () => {
+    [330, 262, 196, 131].forEach((f, i) => tone(f, 0.16, { at: i * 0.12, vol: 0.06 }));
+  },
   fanfare: () => {
     [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i === 5 ? 0.35 : 0.12, { at: i * 0.13, vol: 0.06 }));
   },

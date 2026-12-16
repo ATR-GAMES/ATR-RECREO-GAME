@@ -2,9 +2,9 @@
 // Botón con contador de no leídos, panel con historial, frases rápidas y campo.
 // Una pantalla puede mostrar los mensajes nuevos a su manera (globos en la mesa)
 // registrando un manejador con setBubbleHandler.
-import { spr } from './pixel.js';
-import { sfx } from './sfx.js';
-import { esc, patch, playerById, chatBox } from './ui.js';
+import { spr } from './pixel.js?v=89ccc59';
+import { sfx } from './sfx.js?v=89ccc59';
+import { esc, patch, playerById, chatBox } from './ui.js?v=89ccc59';
 
 const QUICK = ['¡Jajaja!', '¡Uy!', '¡Buena jugada!', '¡Apúrate!', '¡No manches!'];
 
@@ -18,6 +18,11 @@ let since = 0; // hora (del servidor) en que entré: lo anterior es historial
 let lastSent = 0;
 let bubbleHandler = null;
 let muted = localStorage.getItem('recreo:chatMuted') === '1'; // sin sonido, globos ni avisos
+
+// ¿El chat está silenciado? (los globos de los bots también se callan)
+export function isChatMuted() {
+  return muted;
+}
 
 export function setBubbleHandler(fn) {
   bubbleHandler = fn;

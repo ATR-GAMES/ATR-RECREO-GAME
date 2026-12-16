@@ -28,11 +28,12 @@ import {
   runTransaction,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-database.js';
-import { firebaseConfig } from './firebase-config.js';
-import { Basta } from './games/basta-engine.js';
-import { Ocho } from './games/ocho-engine.js';
+import { firebaseConfig } from './firebase-config.js?v=89ccc59';
+import { Basta } from './games/basta-engine.js?v=89ccc59';
+import { Ocho } from './games/ocho-engine.js?v=89ccc59';
+import { Naval } from './games/naval-engine.js?v=89ccc59';
 
-const GAMES = { basta: Basta, ocho: Ocho };
+const GAMES = { basta: Basta, ocho: Ocho, naval: Naval };
 const AVATARS = ['gato', 'rana', 'hongo', 'fantasma', 'ajolote', 'robot', 'calaverita', 'pollito'];
 const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 const HOST_GRACE_MS = 8000;
@@ -195,6 +196,10 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
       },
       now,
       isConnected: (id) => !!session?.data.players?.[id]?.online,
+      profile: (id) => {
+        const p = session?.data.players?.[id];
+        return p ? { name: p.name || '¿?', avatar: p.avatar || 'gato' } : null;
+      },
       connectedIds: () => playersList().filter((p) => p.online).map((p) => p.id),
       broadcast() {},
     };
@@ -218,11 +223,18 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
         game = new G(roomStub()).hydrate(pub).view(session.profile.pid);
       }
     }
+    // Los bots de la partida se muestran como jugadores más (siempre conectados).
+    const bots = (game?.bots || []).map((b) => ({ id: b.id, name: b.name, avatar: b.avatar, online: true, bot: true, joinedAt: Number.MAX_SAFE_INTEGER, lastSeen: 0 }));
+    // Quien se salió a media partida sigue en la mesa (con su nombre) mientras dure.
+    const real = playersList();
+    const ghosts = Object.entries(game?.names || {})
+      .filter(([id]) => !real.some((p) => p.id === id))
+      .map(([id, p]) => ({ id, name: p.name, avatar: p.avatar, online: false, left: true, joinedAt: Number.MAX_SAFE_INTEGER, lastSeen: 0 }));
     onState({
       code: session.code,
       me: session.profile.pid,
       hostId: d.meta?.hostId,
-      players: playersList(),
+      players: [...real, ...bots, ...ghosts],
       gameId: game ? gameId : null,
       game,
       chat: Object.entries(d.chat || {})
@@ -420,7 +432,7 @@ export function createNet({ onState, onConnection, onKicked, onUser }) {
       };
       const ids = new Set([...Object.keys(this.sentHands), ...(e.roster || [])]);
       for (const id of ids) {
-        const h = (e.roster || []).includes(id) ? JSON.stringify(e.privateFor(id)) : null;
+        const h = (e.roster || []).includes(id) && !id.startsWith('bot-') ? JSON.stringify(e.privateFor(id)) : null;
         if (this.sentHands[id] !== h) {
           up[`hands/${id}`] = h;
           if (h == null) delete this.sentHands[id];

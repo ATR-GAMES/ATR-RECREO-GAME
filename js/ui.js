@@ -1,4 +1,5 @@
-import { spr } from './pixel.js';
+import { spr } from './pixel.js?v=89ccc59';
+import { sfx } from './sfx.js?v=89ccc59';
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -82,16 +83,17 @@ export function updateChat(root, state) {
 }
 
 // Tarjetas de jugadores de la sala (anfitrión primero), con lugares vacíos para invitar.
-export function playerCards(s, { min = 4 } = {}) {
+export function playerCards(s, { min = 4, removable = true } = {}) {
   const ps = s.players.slice().sort((a, b) => (b.id === s.hostId) - (a.id === s.hostId) || (a.joinedAt || 0) - (b.joinedAt || 0));
   const empty = Math.max(0, min - ps.length);
   return (
     ps
       .map(
-        (p) => `<div class="pcard ${p.id === s.me ? 'me' : ''} ${p.online ? '' : 'off'}">
+        (p) => `<div class="pcard ${p.id === s.me ? 'me' : ''} ${p.online ? '' : 'off'} ${p.bot ? 'is-bot' : ''}">
           ${spr(p.avatar, 4)}
           <span class="pname">${esc(p.name)}${p.id === s.me ? ' <small>(tú)</small>' : ''}</span>
-          ${p.id === s.hostId ? '<span class="ptag">Anfitrión</span>' : p.online ? '' : '<span class="ptag off">Desconectado</span>'}
+          ${p.id === s.hostId ? '<span class="ptag">Anfitrión</span>' : p.bot ? '<span class="ptag bot">Bot</span>' : p.online ? '' : '<span class="ptag off">Desconectado</span>'}
+          ${p.bot && s.me === s.hostId && removable ? `<button class="pcard-x" data-rmbot="${esc(p.id)}" aria-label="Quitar a ${esc(p.name)}" title="Quitar">×</button>` : ''}
         </div>`,
       )
       .join('') + '<div class="pcard empty"><span>Invita a alguien</span></div>'.repeat(empty)
@@ -99,6 +101,31 @@ export function playerCards(s, { min = 4 } = {}) {
 }
 
 export function onlineLabel(s) {
-  const on = s.players.filter((p) => p.online).length;
-  return `${on} conectad${on === 1 ? 'o' : 'os'}`;
+  const on = s.players.filter((p) => p.online && !p.bot).length;
+  const bots = s.players.filter((p) => p.bot).length;
+  return `${on} conectad${on === 1 ? 'o' : 'os'}${bots ? ` + ${bots} bot${bots === 1 ? '' : 's'}` : ''}`;
+}
+
+// Botón para agregar un bot (sólo el anfitrión, mientras haya lugar).
+export function botButton(s, max) {
+  if (s.me !== s.hostId) return '';
+  const seated = s.players.filter((p) => p.online).length;
+  return seated >= max
+    ? `<p class="small muted center">La mesa está llena (${max}).</p>`
+    : `<button class="btn small block" data-addbot>${spr('robot', 2)} Agregar bot</button>`;
+}
+
+// Clics de "Agregar bot" y de la × para quitarlo.
+export function wireBots(el, api) {
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-addbot]')) {
+      sfx.join();
+      api.game('addBot');
+    }
+    const rm = e.target.closest('[data-rmbot]');
+    if (rm) {
+      sfx.click();
+      api.game('removeBot', { id: rm.dataset.rmbot });
+    }
+  });
 }

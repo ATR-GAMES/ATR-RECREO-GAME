@@ -1,7 +1,7 @@
-import { spr, confetti } from '../pixel.js';
-import { sfx } from '../sfx.js';
-import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js';
-import { inviteCard, wireInvite, updateInvite } from './lobby.js';
+import { spr, confetti } from '../pixel.js?v=89ccc59';
+import { sfx } from '../sfx.js?v=89ccc59';
+import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js?v=89ccc59';
+import { inviteCard, wireInvite, updateInvite } from './lobby.js?v=89ccc59';
 
 // ---------------------------------------------------------------------------
 // Utilidades

@@ -420,6 +420,23 @@ const ITEMS = {
       '.....ooo.....',
     ],
   },
+  barco: {
+    pal: { r: '#d95b43', d: '#a8412f', b: '#4fa3a5' },
+    rows: [
+      '......o.......',
+      '......owo.....',
+      '......owwo....',
+      '......owwwo...',
+      '......owwwwo..',
+      '......oooooo..',
+      '......o.......',
+      'oooooooooooooo',
+      'orrrrrrrrrrrro',
+      '.oddddddddddo.',
+      '..oooooooooo..',
+      'b.bb..bb..bb.b',
+    ],
+  },
   globo: {
     rows: [
       '.ooooooooo.',

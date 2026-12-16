@@ -1,6 +1,6 @@
-import { spr } from '../pixel.js';
-import { sfx } from '../sfx.js';
-import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js';
+import { spr } from '../pixel.js?v=89ccc59';
+import { sfx } from '../sfx.js?v=89ccc59';
+import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js?v=89ccc59';
 
 export function playersList(api) {
   const s = api.state;
@@ -68,6 +68,7 @@ export function updateInvite(el, api) {
 const GAMES = [
   { id: 'basta', name: 'Basta', icon: 'hoja', desc: 'Sale una letra y escribes una palabra por categoría.', players: '1 a 16 jugadores' },
   { id: 'ocho', name: 'Ocho Loco', icon: 'cartas', desc: 'Juega cartas del mismo color o número y quédate sin cartas.', players: '2 a 4 jugadores' },
+  { id: 'naval', name: 'Guerra naval', icon: 'barco', desc: 'Esconde tu flota y hunde la del otro disparando a ciegas.', players: '2 jugadores' },
 ];
 
 export function mount(el, api) {

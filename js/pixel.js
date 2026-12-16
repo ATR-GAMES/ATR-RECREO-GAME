@@ -1,4 +1,4 @@
-import { getSprite } from './sprites.js';
+import { getSprite } from './sprites.js?v=89ccc59';
 
 // ---------------------------------------------------------------------------
 // Sprites → <img>

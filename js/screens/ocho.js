@@ -1,10 +1,10 @@
 // Pantallas de "Ocho Loco".
-import { spr, confetti } from '../pixel.js';
-import { sfx } from '../sfx.js';
-import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel } from '../ui.js';
-import { wireInvite, updateInvite } from './lobby.js';
-import { COLOR_NAMES, cardPoints } from '../games/ocho-engine.js';
-import { setBubbleHandler } from '../chat.js';
+import { spr, confetti } from '../pixel.js?v=89ccc59';
+import { sfx } from '../sfx.js?v=89ccc59';
+import { esc, patch, pfp, playerById, toast, playerCards, onlineLabel, botButton, wireBots } from '../ui.js?v=89ccc59';
+import { wireInvite, updateInvite } from './lobby.js?v=89ccc59';
+import { COLOR_NAMES, cardPoints } from '../games/ocho-engine.js?v=89ccc59';
+import { setBubbleHandler, isChatMuted } from '../chat.js?v=89ccc59';
 
 // Las animaciones son parte del juego (avisan qué pasó), así que van siempre.
 const calm = () => false;
@@ -108,30 +108,37 @@ function describe(ev, s) {
             : v === 'R'
               ? `una reversa ${COLOR_NAMES[ev.card.c]}`
               : `un ${v} ${COLOR_NAMES[ev.card.c]}`;
+  // "Tiraste" / "Beto tiró": sin "Tú" delante, que suena raro en español.
+  const say = (id, tu, el) => (id === s.me ? tu : `${nm(id)} ${el}`);
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const n = (k) => (k === 1 ? '1 carta' : `${k} cartas`);
   switch (ev.t) {
     case 'deal':
       return 'Se repartieron las cartas.';
     case 'play':
-      return `${nm(ev.by)} ${ev.by === s.me ? 'tiraste' : 'tiró'} ${what}.${ev.victim ? ` ${nm(ev.victim)} ${ev.victim === s.me ? 'robas' : 'roba'} ${ev.drew}.` : ''}`;
+      return `${cap(say(ev.by, 'tiraste', 'tiró'))} ${what}.${ev.victim ? ` ${cap(say(ev.victim, 'robas', 'roba'))} ${ev.drew}.` : ''}`;
     case 'take':
-      return `${nm(ev.by)} ${ev.by === s.me ? 'robaste' : 'robó'} ${ev.n} cartas.`;
     case 'draw':
-      return `${nm(ev.by)} ${ev.by === s.me ? 'robaste' : 'robó'} ${ev.n === 1 ? '1 carta' : `${ev.n} cartas`}.`;
+      return `${cap(say(ev.by, 'robaste', 'robó'))} ${n(ev.n)}.`;
     case 'pass':
-      return `${nm(ev.by)} ${ev.by === s.me ? 'pasaste' : 'pasó'}.`;
+      return `${cap(say(ev.by, 'pasaste', 'pasó'))}.`;
     case 'last':
-      return `${nm(ev.by)} ${ev.by === s.me ? 'gritaste' : 'gritó'} ¡Última!`;
+      return `${cap(say(ev.by, 'gritaste', 'gritó'))} ¡Última!`;
     case 'caught':
-      return `${nm(ev.by)} ${ev.by === s.me ? 'cachaste' : 'cachó'} a ${nm(ev.target)} sin gritar: +2 cartas.`;
+      return `${cap(say(ev.by, 'cachaste', 'cachó'))} a ${ev.target === s.me ? 'ti' : nm(ev.target)} sin gritar: +2 cartas.`;
     case 'timeout': {
-      const took = ev.n > 0 ? ` ${ev.by === s.me ? 'robaste' : 'robó'} ${ev.n === 1 ? '1 carta' : `${ev.n} cartas`} y` : '';
+      const took = ev.n > 0 ? ` ${ev.by === s.me ? 'robaste' : 'robó'} ${n(ev.n)} y` : '';
       if (ev.off) return `${nm(ev.by)} no está:${took} se le pasó el turno.`;
       return ev.by === s.me ? `Se acabó tu tiempo:${took} pasaste.` : `A ${nm(ev.by)} se le acabó el tiempo:${took} pasó.`;
     }
+    case 'takeover':
+      return `${nm(ev.by)} se fue: un bot juega en su lugar.`;
+    case 'back':
+      return ev.by === s.me ? 'Volviste: ya juegas tú otra vez.' : `${nm(ev.by)} volvió y retoma su lugar.`;
     case 'challenge':
       return ev.won
-        ? `${nm(ev.by)} ${ev.by === s.me ? 'desafiaste' : 'desafió'} el +4 y ${ev.by === s.me ? 'ganaste' : 'ganó'}: ${nm(ev.target)} ${ev.target === s.me ? 'robas' : 'roba'} 4.`
-        : `${nm(ev.by)} ${ev.by === s.me ? 'desafiaste' : 'desafió'} el +4 y ${ev.by === s.me ? 'perdiste' : 'perdió'}: ${ev.by === s.me ? 'robas' : 'roba'} 6.`;
+        ? `${cap(say(ev.by, 'desafiaste', 'desafió'))} el +4 y ${ev.by === s.me ? 'ganaste' : 'ganó'}: ${say(ev.target, 'robas', 'roba')} 4.`
+        : `${cap(say(ev.by, 'desafiaste', 'desafió'))} el +4 y ${ev.by === s.me ? 'perdiste' : 'perdió'}: ${ev.by === s.me ? 'robas' : 'roba'} 6.`;
     default:
       return '';
   }
@@ -157,6 +164,7 @@ views.setup = {
           <section class="lobby-players">
             <div class="set-head"><h4>Jugadores</h4><span class="muted small" data-pcount></span></div>
             <div class="pgrid" data-pgrid></div>
+            <div class="bot-row" data-bots></div>
           </section>
 
           <div class="row nowrap">
@@ -173,6 +181,7 @@ views.setup = {
                 <h4>Reglas</h4>
                 <div class="set-row"><span>Acumular +2 y +4</span><div class="seg joined" data-seg="stacking"></div></div>
                 <div class="set-row"><span>Gritar ¡Última! con una carta</span><div class="seg joined" data-seg="callLast"></div></div>
+                <div class="set-row"><span>Nivel de los bots</span><div class="seg joined" data-seg="botLevel"></div></div>
               </section>
             </div>
           </details>
@@ -192,13 +201,14 @@ views.setup = {
         </div>
       </div>`;
     wireInvite(el, api);
+    wireBots(el, api);
     el.addEventListener('click', (e) => {
       const sg = e.target.closest('[data-val]');
       if (sg && api.isHost()) {
         sfx.click();
         const name = sg.closest('[data-seg]').dataset.seg;
         const raw = sg.dataset.val;
-        const val = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
+        const val = raw === 'true' ? true : raw === 'false' ? false : isNaN(Number(raw)) ? raw : Number(raw);
         return api.game('settings', { ...api.state.game.settings, [name]: val });
       }
       if (e.target.closest('[data-go]')) {
@@ -216,8 +226,9 @@ views.setup = {
     const host = api.isHost();
     updateInvite(el, api);
     patch(el.querySelector('[data-pcount]'), onlineLabel(s));
+    patch(el.querySelector('[data-bots]'), botButton(s, 4));
     patch(el.querySelector('[data-pgrid]'), playerCards(s));
-    patch(el.querySelector('[data-summary]'), `gana el primero sin cartas${st.stacking ? ' · se acumula' : ''}`);
+    patch(el.querySelector('[data-summary]'), `gana el primero sin cartas${st.stacking ? ' · se acumula' : ''}${st.botLevel === 'easy' ? ' · bots fáciles' : ''}`);
 
     const seg = (name, opts) =>
       patch(
@@ -225,13 +236,14 @@ views.setup = {
         opts.map(([v, label]) => `<button data-val="${v}" aria-pressed="${st[name] === v}" ${host ? '' : 'disabled'}>${label}</button>`).join(''),
       );
     for (const k of ['stacking', 'callLast']) seg(k, [[true, 'Sí'], [false, 'No']]);
+    seg('botLevel', [['easy', 'Fácil'], ['normal', 'Normal']]);
 
     const online = s.players.filter((p) => p.online).length;
     patch(
       el.querySelector('[data-start]'),
       host
         ? `<button class="btn green big block" data-go ${online < 2 ? 'disabled' : ''}>¡A repartir!</button>
-           ${online < 2 ? '<p class="small muted center">Se necesitan al menos 2 jugadores. Manda el enlace.</p>' : ''}
+           ${online < 2 ? '<p class="small muted center">Se necesitan al menos 2 jugadores. Manda el enlace o agrega un bot.</p>' : ''}
            ${online > 4 ? '<p class="small muted center">La mesa es de 4: juegan los primeros 4 que entraron y los demás miran.</p>' : ''}
            <button class="link-btn" data-change>Cambiar de juego</button>`
         : `<p class="center">Esperando a que <b>${esc(playerById(s, s.hostId).name)}</b> reparta…</p>`,
@@ -303,6 +315,7 @@ views.play = {
     // Reloj del turno: se actualiza solo, sin redibujar la mesa.
     this.api = api;
     this.lastSec = null;
+    this.talkK = undefined;
     this.clock = setInterval(() => this.tick(), 250);
     // Los mensajes del chat salen como globo junto a la placa de quien habla.
     setBubbleHandler((m) => this.say(el, m));
@@ -458,7 +471,7 @@ views.play = {
       this.seatEls.set(id, node);
     }
     const n = g.counts[id] ?? 0;
-    const cls = `t-seat at-${pos}${id === g.current && g.phase === 'playing' ? ' cur' : ''}${id === this.nextId ? ' next' : ''}${p.online ? '' : ' off'}`;
+    const cls = `t-seat at-${pos}${id === g.current && g.phase === 'playing' ? ' cur' : ''}${id === this.nextId ? ' next' : ''}${p.online || (g.auto || []).includes(id) ? '' : ' off'}`;
     if (node.className !== cls) node.className = cls;
     patch(node.querySelector('.t-count'), `${n} ${n === 1 ? 'carta' : 'cartas'}`);
     // Abanico: sólo se agregan o quitan reversos, y se reacomoda el giro.
@@ -470,9 +483,10 @@ views.play = {
     [...fan.children].forEach((b, j) => b.style.setProperty('--r', `${(j - (shown - 1) / 2) * spread}deg`));
     const last = n === 1 && g.declared.includes(id);
     const forgot = g.exposed === id && g.phase === 'playing';
+    const auto = (g.auto || []).includes(id);
     patch(
       node.querySelector('.t-extra'),
-      `${last ? '<span class="otag">¡Última!</span>' : ''}${forgot ? '<span class="otag red">¡No dijo Última!</span>' : ''}`,
+      `${auto ? '<span class="otag bot">Bot juega</span>' : ''}${last ? '<span class="otag">¡Última!</span>' : ''}${forgot ? '<span class="otag red">¡No dijo Última!</span>' : ''}`,
     );
   },
 
@@ -795,6 +809,12 @@ views.play = {
     else msg = `Turno de <b>${esc(cur.name)}</b>${g.pending ? ` · debe +${g.pending}` : ''}`;
     patch(el.querySelector('[data-turn]'), msg);
     patch(el.querySelector('[data-event]'), describe(g.event, s));
+    // Lo que dicen los bots sale como globo (si el chat no está silenciado).
+    if (g.talk && g.talk.k !== this.talkK) {
+      if (this.talkK !== undefined && !isChatMuted()) setTimeout(() => this.say(el, { pid: g.talk.by, text: g.talk.text }), 500);
+      this.talkK = g.talk.k;
+    }
+    if (this.talkK === undefined) this.talkK = null;
 
     const n = g.myHand.length;
     const btns = [];

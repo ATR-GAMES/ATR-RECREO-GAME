@@ -1,7 +1,7 @@
-import { spr } from '../pixel.js';
-import { AVATAR_IDS, avatarLabel } from '../sprites.js';
-import { sfx } from '../sfx.js';
-import { esc, toast } from '../ui.js';
+import { spr } from '../pixel.js?v=89ccc59';
+import { AVATAR_IDS, avatarLabel } from '../sprites.js?v=89ccc59';
+import { sfx } from '../sfx.js?v=89ccc59';
+import { esc, toast } from '../ui.js?v=89ccc59';
 
 export function mount(el, api) {
   const p = api.profile;

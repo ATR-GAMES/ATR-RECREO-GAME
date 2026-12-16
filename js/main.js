@@ -1,13 +1,36 @@
-import { startScene, spr } from './pixel.js';
-import { sfx } from './sfx.js';
-import { esc, patch, toast } from './ui.js';
-import { createNet, isConfigured } from './net.js';
-import { initChat, updateChat } from './chat.js';
-import * as Home from './screens/home.js';
-import * as Lobby from './screens/lobby.js';
-import * as Basta from './screens/basta.js';
-import * as Ocho from './screens/ocho.js';
-import * as Setup from './screens/setup-firebase.js';
+import { startScene, spr } from './pixel.js?v=89ccc59';
+import { sfx } from './sfx.js?v=89ccc59';
+import { esc, patch, toast } from './ui.js?v=89ccc59';
+import { createNet, isConfigured } from './net.js?v=89ccc59';
+import { initChat, updateChat } from './chat.js?v=89ccc59';
+import * as Home from './screens/home.js?v=89ccc59';
+import * as Lobby from './screens/lobby.js?v=89ccc59';
+// Las pantallas de cada juego se bajan sólo cuando alguien entra a ese juego.
+const GAME_SCREENS = {
+  basta: () => import('./screens/basta.js?v=89ccc59'),
+  ocho: () => import('./screens/ocho.js?v=89ccc59'),
+  naval: () => import('./screens/naval.js?v=89ccc59'),
+};
+const loadedScreens = {};
+const loadingScreens = {};
+function gameScreen(id) {
+  if (loadedScreens[id]) return loadedScreens[id];
+  if (!loadingScreens[id]) {
+    loadingScreens[id] = GAME_SCREENS[id]()
+      .then((m) => {
+        loadedScreens[id] = m;
+        render();
+      })
+      .catch(() => {
+        // Sin conexión o una versión nueva a medio publicar: se reintenta en un momento.
+        delete loadingScreens[id];
+        toast('No se pudo cargar el juego. Reintentando…', 'err');
+        setTimeout(render, 2500);
+      });
+  }
+  return null;
+}
+import * as Setup from './screens/setup-firebase.js?v=89ccc59';
 
 startScene(document.getElementById('bg'));
 
@@ -134,7 +157,7 @@ function onState(state) {
   if (prev && prev.code === state.code) {
     const before = new Set(prev.players.filter((p) => p.online).map((p) => p.id));
     for (const p of state.players) {
-      if (p.online && !before.has(p.id) && p.id !== state.me) {
+      if (p.online && !p.bot && !before.has(p.id) && p.id !== state.me) {
         toast(`${p.name} entró a la sala`);
         sfx.join();
       }
@@ -157,10 +180,18 @@ function pick() {
   if (!configured) return { key: 'setup', screen: Setup };
   const s = api.state;
   if (!s) return api.joining ? { key: 'loading', screen: Loading } : { key: 'home', screen: Home };
-  if (s.gameId === 'basta' && s.game) return { key: Basta.key(api), screen: Basta };
-  if (s.gameId === 'ocho' && s.game) return { key: Ocho.key(api), screen: Ocho };
+  if (s.game && GAME_SCREENS[s.gameId]) {
+    const m = gameScreen(s.gameId);
+    return m ? { key: m.key(api), screen: m } : { key: 'loading-game', screen: LoadingGame };
+  }
   return { key: 'lobby', screen: Lobby };
 }
+
+const LoadingGame = {
+  mount(el) {
+    el.innerHTML = `<div class="loading"><p class="outline-text display">Abriendo el juego</p><div class="dots"><i></i><i></i><i></i></div></div>`;
+  },
+};
 
 const Loading = {
   mount(el) {

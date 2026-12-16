@@ -7,6 +7,8 @@
 //   - serialize(): todo (mazo y manos), en una bóveda que sólo lee el anfitrión
 // Ocho.clientView() arma la pantalla de un jugador con la parte pública + su mano.
 
+import { isBot, addBot, thinkMs, botSay, checkTakeover, seatNames, BOT_LEVELS } from './bots.js?v=89ccc59';
+
 export const COLORS = ['r', 'y', 'g', 'b'];
 export const COLOR_NAMES = { r: 'rojo', y: 'amarillo', g: 'verde', b: 'azul' };
 // Valores: 0-9, S = salta, R = reversa, D = +2, W = comodín, F = +4
@@ -22,12 +24,14 @@ export function defaultSettings() {
     callLast: true, // hay que gritar ¡Última! al quedar con una carta
     drawUntil: false, // como el juego original: se roba una sola carta
     target: 0, // una sola mano: gana el primero que se queda sin cartas
+    botLevel: 'normal', // qué tan bien juegan los bots
   };
 }
 
 export function sanitizeSettings(input, current) {
   const s = { ...current };
   for (const k of ['stacking', 'callLast']) if (typeof input[k] === 'boolean') s[k] = input[k];
+  if (BOT_LEVELS.includes(input.botLevel)) s.botLevel = input.botLevel;
   s.drawUntil = false; // ya no es opción: siempre de una en una
   s.target = 0; // ya no hay puntos
   return s;
@@ -81,11 +85,80 @@ export class Ocho {
   constructor(room) {
     this.room = room;
     this.settings = defaultSettings();
+    this.bots = [];
     this.reset();
+  }
+
+  // ---------- bots ----------
+
+  // Juega un bot: los bots, y quien se fue de la partida (un bot toma su lugar).
+  byBot(id) {
+    return isBot(id) || (this.auto || []).includes(id);
+  }
+  online(id) {
+    return this.byBot(id) || this.room.isConnected(id);
+  }
+  // Quiénes se sientan: primero las personas conectadas (por orden de llegada), luego los bots.
+  seated() {
+    return [...this.room.connectedIds(), ...this.bots.map((b) => b.id)];
+  }
+  setBots(pid, action, id) {
+    if (pid !== this.room.hostId || this.phase !== 'setup') return;
+    if (action === 'addBot' && this.seated().length < MAX_SEATS) this.bots = addBot(this.bots);
+    if (action === 'removeBot') this.bots = this.bots.filter((b) => b.id !== id);
+  }
+
+  // Turno de un bot: tira la mejor carta que tenga; si no puede, roba (y pasa si no le sirve).
+  botTurn(id) {
+    if (this.phase !== 'playing' || this.current !== id) return;
+    const hand = this.hands[id];
+    const st = this.stateForRules();
+    const easy = this.settings.botLevel === 'easy';
+    // +4 suelto: a veces lo desafía (no sabe si fue legal, como una persona).
+    if (this.f4 && !easy && !(st.settings.stacking && hand.some((c) => c.v === 'F')) && Math.random() < 0.3) return this.challenge(id);
+    const playable = hand.filter((c) => canPlay(c, st, hand));
+    if (!playable.length) {
+      if (this.drawnId != null) return this.pass(id);
+      return this.draw(id); // si la que roba le sirve, draw() le vuelve a dar turno
+    }
+    const nextId = this.roster[this.nextIndex()];
+    const danger = (this.hands[nextId]?.length || 9) <= 2; // el siguiente está por ganar
+    const score = (c) => {
+      if (c.v === 'F') return danger ? 6 : 0;
+      if (c.v === 'W') return danger ? 1 : 1;
+      if (ACTIONS.includes(c.v)) return danger ? 5 : 2 + (c.c === this.color ? 1 : 0);
+      return 3 + (c.c === this.color ? 1 : 0) + Number(c.v) / 20;
+    };
+    // En fácil tira cualquiera que sirva; en normal, la mejor.
+    const card = easy ? playable[Math.floor(Math.random() * playable.length)] : playable.sort((a, b) => score(b) - score(a))[0];
+    let color = null;
+    if (isWild(card)) {
+      const count = { r: 0, y: 0, g: 0, b: 0 };
+      for (const c of hand) if (c !== card && c.c) count[c.c]++;
+      color = COLORS.slice().sort((a, b) => count[b] - count[a] || Math.random() - 0.5)[0];
+    }
+    // Con dos cartas grita ¡Última! antes de tirar… casi siempre.
+    if (hand.length === 2 && this.settings.callLast && Math.random() < (easy ? 0.6 : 0.85)) this.callLast(id);
+    if (card.v === 'D' || card.v === 'F') botSay(this, id, 'attack', 0.5);
+    this.play(id, card.i, color);
+  }
+
+  // Si una persona se queda con una carta sin gritar, algún bot la cacha tras unos segundos.
+  botCatch(target) {
+    clearTimeout(this.catchTimer);
+    const bot = this.roster.find((id) => isBot(id) && id !== target);
+    if (!bot || this.byBot(target)) return;
+    this.catchTimer = setTimeout(() => {
+      if (this.phase !== 'playing' || this.exposed !== target) return;
+      this.catchPlayer(bot, target);
+      botSay(this, bot, 'caught', 0.8);
+      this.room.broadcast();
+    }, thinkMs(2500, 5000));
   }
 
   reset() {
     this.clearTimer();
+    clearTimeout(this.catchTimer);
     this.phase = 'setup';
     this.hand = 0;
     this.roster = [];
@@ -171,7 +244,7 @@ export class Ocho {
 
   start(pid) {
     if (pid !== this.room.hostId || this.phase !== 'setup') return;
-    if (this.room.connectedIds().length < 2) return;
+    if (this.seated().length < 2) return;
     this.totals = {};
     this.hand = 0;
     this.dealer = -1;
@@ -183,7 +256,10 @@ export class Ocho {
     this.f4 = null;
     this.hand += 1;
     // Mesa de 4: juegan los primeros 4 conectados (por orden de llegada); los demás miran.
-    this.roster = this.room.connectedIds().slice(0, MAX_SEATS);
+    this.roster = this.seated().slice(0, MAX_SEATS);
+    this.names = seatNames(this);
+    this.auto = [];
+    this.offSince = {};
     for (const id of this.roster) if (!(id in this.totals)) this.totals[id] = 0;
     this.deck = shuffle(buildDeck());
     this.discard = [];
@@ -224,6 +300,7 @@ export class Ocho {
   }
 
   act(pid, action, payload) {
+    if (action === 'addBot' || action === 'removeBot') return this.setBots(pid, action, payload?.id);
     if (action === 'nextHand') return this.nextHand(pid);
     if (this.phase !== 'playing') return;
     if (action === 'last') return this.callLast(pid);
@@ -255,7 +332,10 @@ export class Ocho {
     this.drawnId = null;
     this.event = { t: 'play', by: pid, card, color: this.color };
 
-    if (hand.length === 1 && this.settings.callLast && !this.declared.includes(pid)) this.exposed = pid;
+    if (hand.length === 1 && this.settings.callLast && !this.declared.includes(pid)) {
+      this.exposed = pid;
+      this.botCatch(pid);
+    }
     if (hand.length !== 1) this.declared = this.declared.filter((x) => x !== pid);
 
     if (hand.length === 0) {
@@ -304,6 +384,7 @@ export class Ocho {
       this.pending = 0;
       this.pendingType = null;
       this.event = { t: 'take', by: pid, n };
+      if (n >= 4) botSay(this, pid, 'ouch', 0.7);
       return this.advance(1);
     }
     if (this.drawnId != null) return; // ya robó: ahora tira esa carta o pasa
@@ -386,6 +467,7 @@ export class Ocho {
     this.totals[winner] = (this.totals[winner] || 0) + points;
     this.result = { winner, points, left };
     this.event = { t: 'win', by: winner };
+    botSay(this, winner, 'win', 0.9);
     const done = !this.settings.target || this.totals[winner] >= this.settings.target;
     this.phase = done ? 'final' : 'handEnd';
   }
@@ -397,9 +479,9 @@ export class Ocho {
 
   backToSetup(pid) {
     if (pid !== this.room.hostId || !['final', 'handEnd'].includes(this.phase)) return;
-    const s = this.settings;
+    const { settings, bots } = this;
     this.reset();
-    this.settings = s;
+    Object.assign(this, { settings, bots, auto: [], names: {} });
   }
 
   // Reloj del turno: quien no juega a tiempo roba lo que deba y pasa solo. Si se
@@ -410,6 +492,10 @@ export class Ocho {
     this.watching = null;
     if (this.phase !== 'playing') return;
     const id = this.current;
+    if (this.byBot(id)) {
+      this.watching = { id, on: true };
+      return this.later(thinkMs(), () => this.botTurn(id));
+    }
     const on = this.room.isConnected(id);
     const ms = on ? TURN_MS : AUTO_PASS_MS;
     this.watching = { id, on };
@@ -428,8 +514,13 @@ export class Ocho {
   // Si el del turno se desconecta (o vuelve), el reloj se ajusta.
   onPresence() {
     if (this.phase !== 'playing') return false;
+    const took = checkTakeover(this);
     const id = this.current;
-    if (this.timer && this.watching?.id === id && this.watching.on === this.room.isConnected(id)) return false;
+    if (took) {
+      this.watchTurn();
+      return true;
+    }
+    if (this.timer && this.watching?.id === id && this.watching.on === this.online(id)) return false;
     this.watchTurn();
     return true;
   }
@@ -441,7 +532,7 @@ export class Ocho {
 
   serialize() {
     const { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer, f4 } = this;
-    return { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer, f4: f4 || null };
+    return { phase, settings, hand, roster, hands, deck, discard, color, dir, turn, pending, pendingType, drawnId, declared, exposed, event, totals, result, ready, dealer, f4: f4 || null, bots: this.bots, auto: this.auto || [], names: this.names || {}, talk: this.talk || null };
   }
 
   hydrate(data) {
@@ -451,7 +542,8 @@ export class Ocho {
     this.settings.drawUntil = false;
     this.settings.target = 0;
     this.f4 = data.f4 || null;
-    for (const k of ['roster', 'deck', 'discard', 'declared', 'ready']) this[k] = this[k] || [];
+    for (const k of ['roster', 'deck', 'discard', 'declared', 'ready', 'bots', 'auto']) this[k] = this[k] || [];
+    this.names = this.names || {};
     for (const k of ['hands', 'totals']) this[k] = this[k] || {};
     for (const id of this.roster) this.hands[id] = this.hands[id] || [];
     return this;
@@ -481,6 +573,10 @@ export class Ocho {
       turnEndsAt: this.turnEndsAt || null,
       totals: this.totals,
       result: this.result,
+      bots: this.bots,
+      auto: this.auto || [],
+      names: this.names || {},
+      talk: this.talk || null,
     };
   }
 
